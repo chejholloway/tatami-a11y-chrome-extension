@@ -99,11 +99,6 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install chromium --with-deps
 
-      - name: Start HTTP server for dist
-        run: |
-          npx http-server dist -p 8080 &
-          sleep 3
-
       - name: Run E2E tests
         run: npx playwright test
         env:
@@ -214,7 +209,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'pnpm'
 
       - name: Check tatami-a11y dependency
         run: |

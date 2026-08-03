@@ -1,152 +1,159 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
-import { mockRuntime, mockScripting, mockTabs, mockAction, resetChromeMocks } from './setup';
-import { handleRuntimeMessage } from '../background';
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { readFileSync } from "fs";
+import { resolve } from "path";
+import { mockRuntime, mockScripting, mockTabs, mockAction, resetChromeMocks } from "./setup";
+import { handleRuntimeMessage } from "../background";
 
 // Load manifest
-const manifestPath = resolve(__dirname, '../manifest.json');
-const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+const manifestPath = resolve(__dirname, "../manifest.json");
+const manifest = JSON.parse(readFileSync(manifestPath, "utf-8"));
 
 // Drive the real background message handler (as chrome would)
-function invokeBackground(message: { type: string }, sender: object = { tab: { id: 123 } }): Promise<unknown> {
+function invokeBackground(
+  message: { type: string },
+  sender: object = { tab: { id: 123 } },
+): Promise<unknown> {
   return new Promise((resolveResponse) => {
-    const handled = handleRuntimeMessage(message, sender as chrome.runtime.MessageSender, resolveResponse);
+    const handled = handleRuntimeMessage(
+      message,
+      sender as chrome.runtime.MessageSender,
+      resolveResponse,
+    );
     if (handled === false) resolveResponse(undefined);
   });
 }
 
-describe('Manifest Validation', () => {
+describe("Manifest Validation", () => {
   beforeEach(() => {
     resetChromeMocks();
   });
 
-  describe('Manifest V3 structure', () => {
-    it('should have manifest_version 3', () => {
+  describe("Manifest V3 structure", () => {
+    it("should have manifest_version 3", () => {
       expect(manifest.manifest_version).toBe(3);
     });
 
-    it('should have correct name', () => {
-      expect(manifest.name).toBe('Tatami-A11y DevTools Extension');
+    it("should have correct name", () => {
+      expect(manifest.name).toBe("Tatami-A11y DevTools Extension");
     });
 
-    it('should have version', () => {
+    it("should have version", () => {
       expect(manifest.version).toBeDefined();
-      expect(typeof manifest.version).toBe('string');
+      expect(typeof manifest.version).toBe("string");
     });
 
-    it('should have description', () => {
+    it("should have description", () => {
       expect(manifest.description).toBeDefined();
-      expect(typeof manifest.description).toBe('string');
+      expect(typeof manifest.description).toBe("string");
     });
   });
 
-  describe('Permission model - activeTab only', () => {
-    it('should have activeTab permission', () => {
-      expect(manifest.permissions).toContain('activeTab');
+  describe("Permission model - activeTab only", () => {
+    it("should have activeTab permission", () => {
+      expect(manifest.permissions).toContain("activeTab");
     });
 
-    it('should have scripting permission', () => {
-      expect(manifest.permissions).toContain('scripting');
+    it("should have scripting permission", () => {
+      expect(manifest.permissions).toContain("scripting");
     });
 
-    it('should NOT have host_permissions with <all_urls>', () => {
+    it("should NOT have host_permissions with <all_urls>", () => {
       expect(manifest.host_permissions).toBeDefined();
       expect(manifest.host_permissions).toEqual([]);
-      expect(manifest.host_permissions).not.toContain('<all_urls>');
+      expect(manifest.host_permissions).not.toContain("<all_urls>");
     });
 
-    it('should NOT have any other broad host permissions', () => {
-      const broadPatterns = ['<all_urls>', '*://*/*', 'http://*/*', 'https://*/*'];
-      broadPatterns.forEach(pattern => {
+    it("should NOT have any other broad host permissions", () => {
+      const broadPatterns = ["<all_urls>", "*://*/*", "http://*/*", "https://*/*"];
+      broadPatterns.forEach((pattern) => {
         expect(manifest.host_permissions).not.toContain(pattern);
       });
     });
   });
 
-  describe('Content scripts - must NOT be always-on', () => {
-    it('should NOT have content_scripts matching all URLs', () => {
+  describe("Content scripts - must NOT be always-on", () => {
+    it("should NOT have content_scripts matching all URLs", () => {
       // This is the critical test - ensures we don't regress to always-on injection
       expect(manifest.content_scripts).toBeUndefined();
     });
   });
 
-  describe('Background service worker', () => {
-    it('should have background service worker registered', () => {
+  describe("Background service worker", () => {
+    it("should have background service worker registered", () => {
       expect(manifest.background).toBeDefined();
-      expect(manifest.background.service_worker).toBe('background.js');
-      expect(manifest.background.type).toBe('module');
+      expect(manifest.background.service_worker).toBe("background.js");
+      expect(manifest.background.type).toBe("module");
     });
   });
 
-  describe('Action (popup)', () => {
-    it('should have default_popup', () => {
+  describe("Action (popup)", () => {
+    it("should have default_popup", () => {
       expect(manifest.action).toBeDefined();
-      expect(manifest.action.default_popup).toBe('popup.html');
+      expect(manifest.action.default_popup).toBe("popup.html");
     });
 
-    it('should have default_title', () => {
+    it("should have default_title", () => {
       expect(manifest.action.default_title).toBeDefined();
     });
   });
 
-  describe('Web accessible resources', () => {
-    it('should have web_accessible_resources configured', () => {
+  describe("Web accessible resources", () => {
+    it("should have web_accessible_resources configured", () => {
       expect(manifest.web_accessible_resources).toBeDefined();
       expect(Array.isArray(manifest.web_accessible_resources)).toBe(true);
     });
 
-    it('should only expose necessary resources', () => {
+    it("should only expose necessary resources", () => {
       const resources = manifest.web_accessible_resources[0]?.resources;
-      expect(resources).toContain('scanner.js');
-      expect(resources).toContain('audit-panel.js');
-      expect(resources).toContain('audit-panel.css');
-      expect(resources).toContain('snippet-generator.js');
-      expect(resources).toContain('warning-interceptor.js');
-      expect(resources).toContain('quick-links.js');
+      expect(resources).toContain("scanner.js");
+      expect(resources).toContain("audit-panel.js");
+      expect(resources).toContain("audit-panel.css");
+      expect(resources).toContain("snippet-generator.js");
+      expect(resources).toContain("warning-interceptor.js");
+      expect(resources).toContain("quick-links.js");
     });
 
-    it('should scope web_accessible_resources to all_urls for injection', () => {
+    it("should scope web_accessible_resources to all_urls for injection", () => {
       const matches = manifest.web_accessible_resources[0]?.matches;
-      expect(matches).toEqual(['<all_urls>']);
+      expect(matches).toEqual(["<all_urls>"]);
     });
   });
 
-  describe('Icons', () => {
-    it('should have all required icon sizes', () => {
+  describe("Icons", () => {
+    it("should have all required icon sizes", () => {
       expect(manifest.icons).toBeDefined();
-      expect(manifest.icons['16']).toBe('icons/icon-16.png');
-      expect(manifest.icons['32']).toBe('icons/icon-32.png');
-      expect(manifest.icons['48']).toBe('icons/icon-48.png');
-      expect(manifest.icons['128']).toBe('icons/icon-128.png');
+      expect(manifest.icons["16"]).toBe("public/icons/icon-16.png");
+      expect(manifest.icons["32"]).toBe("public/icons/icon-32.png");
+      expect(manifest.icons["48"]).toBe("public/icons/icon-48.png");
+      expect(manifest.icons["128"]).toBe("public/icons/icon-128.png");
     });
   });
 
-  describe('No MV2-only fields', () => {
-    it('should not have browser_action', () => {
+  describe("No MV2-only fields", () => {
+    it("should not have browser_action", () => {
       expect(manifest.browser_action).toBeUndefined();
     });
 
-    it('should not have page_action', () => {
+    it("should not have page_action", () => {
       expect(manifest.page_action).toBeUndefined();
     });
 
-    it('should not have background.scripts (MV2)', () => {
+    it("should not have background.scripts (MV2)", () => {
       expect(manifest.background?.scripts).toBeUndefined();
     });
 
-    it('should not have background.persistent', () => {
+    it("should not have background.persistent", () => {
       expect(manifest.background?.persistent).toBeUndefined();
     });
   });
 });
 
-describe('On-demand injection flow - tripwire test', () => {
+describe("On-demand injection flow - tripwire test", () => {
   beforeEach(() => {
     resetChromeMocks();
   });
 
-  it('should NOT inject content script on page load (tripwire for always-on regression)', async () => {
+  it("should NOT inject content script on page load (tripwire for always-on regression)", async () => {
     // This test exists purely as a tripwire - it would fail if content_scripts
     // were ever added back to the manifest with <all_urls>
     // The test verifies that the manifest DOES NOT have content_scripts
@@ -158,101 +165,103 @@ describe('On-demand injection flow - tripwire test', () => {
     expect(actionClickedHandler).toBeUndefined(); // Removed since popup handles injection
   });
 
-  it('should inject content script only when popup requests it', async () => {
-    const response = await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
+  it("should inject content script only when popup requests it", async () => {
+    const response = await invokeBackground({ type: "ENSURE_CONTENT_SCRIPT" });
 
     expect(response).toEqual({ success: true });
     expect(mockScripting.executeScript).toHaveBeenCalledWith({
       target: { tabId: 123 },
-      files: ['content.js'],
+      files: ["content.js"],
     });
   });
 
-  it('should inject scanner only when explicitly requested', async () => {
-    const response = await invokeBackground({ type: 'INJECT_SCANNER' });
+  it("should inject scanner only when explicitly requested", async () => {
+    const response = await invokeBackground({ type: "INJECT_SCANNER" });
 
     expect(response).toEqual({ success: true });
     expect(mockScripting.executeScript).toHaveBeenCalledWith({
       target: { tabId: 123 },
-      files: ['scanner.js'],
+      files: ["scanner.js"],
     });
   });
 
-  it('should inject audit panel only when explicitly requested', async () => {
-    const response = await invokeBackground({ type: 'INJECT_AUDIT_PANEL' });
+  it("should inject audit panel only when explicitly requested", async () => {
+    const response = await invokeBackground({ type: "INJECT_AUDIT_PANEL" });
 
     expect(response).toEqual({ success: true });
     expect(mockScripting.executeScript).toHaveBeenCalledWith({
       target: { tabId: 123 },
-      files: ['audit-panel.js'],
+      files: ["audit-panel.js"],
     });
   });
 
-  it('should not inject duplicate scripts on repeated clicks', async () => {
-    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
-    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
-    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
+  it("should not inject duplicate scripts on repeated clicks", async () => {
+    await invokeBackground({ type: "ENSURE_CONTENT_SCRIPT" });
+    await invokeBackground({ type: "ENSURE_CONTENT_SCRIPT" });
+    await invokeBackground({ type: "ENSURE_CONTENT_SCRIPT" });
 
     // Each request triggers executeScript
     expect(mockScripting.executeScript).toHaveBeenCalledTimes(3);
   });
 });
 
-describe('Message passing contract', () => {
+describe("Message passing contract", () => {
   beforeEach(() => {
     resetChromeMocks();
   });
 
-  it('should handle GET_SCAN_RESULTS message', async () => {
-    const mockResults = [
-      { component: 'accordion', selector: '#accordion', violations: [] },
-    ];
+  it("should handle GET_SCAN_RESULTS message", async () => {
+    const mockResults = [{ component: "accordion", selector: "#accordion", violations: [] }];
 
     mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
       cb({ success: true, results: mockResults });
     });
 
-    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
+    const response = await invokeBackground({ type: "GET_SCAN_RESULTS" });
 
     expect(response).toEqual({ success: true, results: mockResults });
   });
 
-  it('should handle missing tab ID gracefully', async () => {
-    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' }, {});
+  it("should handle missing tab ID gracefully", async () => {
+    const response = await invokeBackground({ type: "GET_SCAN_RESULTS" }, {});
 
-    expect(response).toEqual({ success: false, error: 'No tab ID' });
+    expect(response).toEqual({ success: false, error: "No tab ID" });
   });
 
-  it('should handle malformed messages gracefully', async () => {
+  it("should handle malformed messages gracefully", async () => {
     const sendResponse = vi.fn();
-    const handled = handleRuntimeMessage({} as any, { tab: { id: 1 } } as chrome.runtime.MessageSender, sendResponse);
+    const handled = handleRuntimeMessage(
+      {} as any,
+      { tab: { id: 1 } } as chrome.runtime.MessageSender,
+      sendResponse,
+    );
 
     expect(handled).toBe(false);
     expect(sendResponse).not.toHaveBeenCalled();
   });
 
-  it('should forward GET_SCAN_RESULTS to content script', async () => {
+  it("should forward GET_SCAN_RESULTS to content script", async () => {
     mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
       cb({ success: true, results: [] });
     });
 
-    await invokeBackground({ type: 'GET_SCAN_RESULTS' });
+    await invokeBackground({ type: "GET_SCAN_RESULTS" });
 
     expect(mockTabs.sendMessage).toHaveBeenCalledWith(
       123,
-      { type: 'GET_SCAN_RESULTS' },
-      expect.any(Function)
+      { type: "GET_SCAN_RESULTS" },
+      expect.any(Function),
     );
   });
 
-  it('should handle content script not responding', async () => {
+  it("should handle content script not responding", async () => {
     mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
-      mockRuntime.lastError = { message: 'Receiving end does not exist' };
+      mockRuntime.lastError = { message: "Receiving end does not exist" };
       cb(undefined);
     });
 
-    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
+    const response = await invokeBackground({ type: "GET_SCAN_RESULTS" });
 
-    expect(response).toEqual({ success: false, error: 'Receiving end does not exist' });
+    expect(response).toEqual({ success: false, error: "Receiving end does not exist" });
   });
 });

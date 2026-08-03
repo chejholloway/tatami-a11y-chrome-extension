@@ -30,7 +30,7 @@ export default defineConfig({
   webServer: {
     command: "npx http-server dist -p 8080",
     url: "http://localhost:8080",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: true,
     timeout: 120000,
   },
 });
