@@ -1,4 +1,4 @@
-import { vi, beforeEach, afterEach } from 'vitest';
+import { vi, beforeEach, afterEach } from "vitest";
 
 // Mock chrome.runtime
 const mockRuntime = {
@@ -12,6 +12,10 @@ const mockRuntime = {
     }),
     listeners: [],
   },
+  onConnect: {
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  },
   sendMessage: vi.fn((message, callback) => {
     // Store the callback for tests to use
     mockRuntime.sendMessage.lastCallback = callback;
@@ -22,10 +26,21 @@ const mockRuntime = {
     }
     return Promise.resolve({ success: true });
   }),
+  connect: vi.fn(() => ({
+    onMessage: {
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    },
+    onDisconnect: {
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    },
+    postMessage: vi.fn(),
+  })),
   lastError: null,
   getManifest: vi.fn(() => ({
-    name: 'Tatami-A11y DevTools Extension',
-    version: '0.1.0',
+    name: "Tatami-A11y DevTools Extension",
+    version: "0.1.0",
     manifest_version: 3,
   })),
 };
@@ -41,7 +56,7 @@ const mockTabs = {
     }
     return Promise.resolve({ success: true, results: [] });
   }),
-  query: vi.fn().mockResolvedValue([{ id: 1, url: 'https://example.com' }]),
+  query: vi.fn().mockResolvedValue([{ id: 1, url: "https://example.com" }]),
 };
 
 const mockAction = {
@@ -63,11 +78,21 @@ const mockStorage = {
 
 const mockI18n = {
   getMessage: vi.fn((key) => key),
-  getUILanguage: vi.fn(() => 'en'),
-  detectLanguage: vi.fn().mockResolvedValue({ language: 'en', languages: ['en'] }),
+  getUILanguage: vi.fn(() => "en"),
+  detectLanguage: vi.fn().mockResolvedValue({ language: "en", languages: ["en"] }),
 };
 
-Object.defineProperty(globalThis, 'chrome', {
+const mockDevtools = {
+  panels: {
+    create: vi.fn(),
+  },
+  inspectedWindow: {
+    tabId: 123,
+    eval: vi.fn(),
+  },
+};
+
+Object.defineProperty(globalThis, "chrome", {
   value: {
     runtime: mockRuntime,
     scripting: mockScripting,
@@ -75,6 +100,7 @@ Object.defineProperty(globalThis, 'chrome', {
     action: mockAction,
     storage: mockStorage,
     i18n: mockI18n,
+    devtools: mockDevtools,
   },
   writable: true,
   configurable: true,
@@ -118,12 +144,20 @@ beforeEach(() => {
     const idx = mockRuntime.onMessage.listeners.indexOf(listener);
     if (idx >= 0) mockRuntime.onMessage.listeners.splice(idx, 1);
   });
+  mockRuntime.onConnect.addListener.mockImplementation(() => ({
+    onMessage: { addListener: vi.fn(), removeListener: vi.fn() },
+    onDisconnect: { addListener: vi.fn(), removeListener: vi.fn() },
+    postMessage: vi.fn(),
+  }));
 
   // Reset runtime.lastError
   mockRuntime.lastError = null;
 
   // Reset onMessage listeners array
   mockRuntime.onMessage.listeners = [];
+
+  // Reset onConnect listener
+  mockRuntime.onConnect.addListener.mockClear();
 });
 
 afterEach(() => {
@@ -132,7 +166,7 @@ afterEach(() => {
 
 // Helper to create mock element using real DOM
 export function createMockElement(attrs: Record<string, string> = {}): HTMLElement {
-  const el = document.createElement('div');
+  const el = document.createElement("div");
   Object.entries(attrs).forEach(([key, value]) => {
     el.setAttribute(key, value);
   });
@@ -141,7 +175,7 @@ export function createMockElement(attrs: Record<string, string> = {}): HTMLEleme
 
 // Helper to create mock component element
 export function createMockComponentElement(componentName: string): HTMLElement {
-  return createMockElement({ 'data-tatami-component': componentName });
+  return createMockElement({ "data-tatami-component": componentName });
 }
 
 // Helper to simulate message passing with proper callback
@@ -163,8 +197,15 @@ export function resetChromeMocks(): void {
   mockScripting.executeScript.mockClear();
   mockAction.onClicked.addListener.mockClear();
   mockRuntime.onMessage.addListener.mockClear();
+  mockRuntime.onConnect.addListener.mockImplementation(() => ({
+    onMessage: { addListener: vi.fn(), removeListener: vi.fn() },
+    onDisconnect: { addListener: vi.fn(), removeListener: vi.fn() },
+    postMessage: vi.fn(),
+  }));
   mockRuntime.onMessage.listeners = [];
   mockRuntime.lastError = null;
+  mockDevtools.panels.create.mockClear();
+  mockDevtools.inspectedWindow.eval.mockClear();
 }
 
-export { mockRuntime, mockScripting, mockTabs, mockAction, mockStorage, mockI18n };
+export { mockRuntime, mockScripting, mockTabs, mockAction, mockStorage, mockI18n, mockDevtools };
