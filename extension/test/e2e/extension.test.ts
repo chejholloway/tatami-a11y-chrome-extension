@@ -16,7 +16,8 @@ test.beforeAll(async () => {
   // Launch browser with the unpacked extension
   // Following Playwright docs pattern for chrome extensions
   browser = await chromium.launchPersistentContext("", {
-    headless: false, // Use headed mode for extension support
+    headless: true,
+    channel: "chromium",
     args: [
       `--disable-extensions-except=${EXTENSION_PATH}`,
       `--load-extension=${EXTENSION_PATH}`,
