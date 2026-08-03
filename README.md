@@ -20,8 +20,6 @@
 
 A special thanks to [Mark Mind](https://www.markmind.dev/) for making these translations possible.
 
-**[USAGE.md](USAGE.md)** — Developer guide for using the extension
-
 # tatami-a11y Chrome Extension
 
 A Chrome extension that provides accessibility auditing for `tatami-a11y` components. It scans the active tab for tatami-a11y components, runs automated Axe accessibility checks, and displays findings with actionable fix snippets in a popup interface.
@@ -37,9 +35,9 @@ This extension wraps the `tatami-a11y` component library as a browser extension.
 - Captures tatami-specific console warnings in a dedicated panel
 - Provides quick links to documentation, Storybook, and demo sites
 
-**[USAGE.md](USAGE.md)** — Developer guide for using the extension
-
 ## Current state
+
+**[USAGE.md](USAGE.md)** — Developer guide for using the extension
 
 **Fully implemented features:**
 

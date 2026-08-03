@@ -20,8 +20,6 @@
 
 Ein besonderer Dank an [Mark Mind](https://www.markmind.dev/) für das Möglichmachen dieser Übersetzungen.
 
-**[USAGE.md](USAGE.md)** — Entwicklerleitfaden für die Erweiterung
-
 # tatami-a11y Chrome-Erweiterung
 
 Eine Chrome-Erweiterung, die Zugänglichkeitsaudits für `tatami-a11y`-Komponenten bereitstellt. Sie scannt den aktiven Tab nach tatami-a11y-Komponenten, führt automatisierte Axe-Zugänglichkeitsprüfungen durch und zeigt die Ergebnisse mit korrigierbaren Code-Snippets in einer Popup-Oberfläche an.
@@ -36,6 +34,8 @@ Diese Erweiterung wrapped die `tatami-a11y`-Komponentenbibliothek als Browser-Er
 - Generiert kopierbare Code-Snippets zur Behebung häufiger Zugänglichkeitsprobleme
 - Erfasst tatami-spezifische Konsolenwarnungen in einem dedizierten Panel
 - Bietet Schnelllinks zur Dokumentation, Storybook und Demo-Sites
+
+**[USAGE_de.md](USAGE_de.md)** — Entwicklerleitfaden für die Erweiterung
 
 ## Aktueller Status
 

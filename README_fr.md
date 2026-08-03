@@ -20,8 +20,6 @@
 
 Un remerciement spécial à [Mark Mind](https://www.markmind.dev/) pour avoir rendu ces traductions possibles.
 
-**[USAGE.md](USAGE.md)** — Guide du développeur pour l'utilisation de l'extension
-
 # Extension Chrome tatami-a11y
 
 Une extension Chrome qui fournit un audit d'accessibilité pour les composants `tatami-a11y`. Elle scanne l'onglet actif pour les composants tatami-a11y, exécute des vérifications d'accessibilité automatisées avec Axe, et affiche les résultats avec des extraits de code corrigeables dans une interface popup.
@@ -36,6 +34,8 @@ Cette extension enveloppe la bibliothèque de composants `tatami-a11y` comme une
 - Génère des extraits de code copiables pour corriger les problèmes d'accessibilité courants
 - Capture les avertissements de console spécifiques à tatami dans un panneau dédié
 - Fournit des liens rapides vers la documentation, Storybook et les sites de démonstration
+
+**[USAGE_fr.md](USAGE_fr.md)** — Guide du développeur pour l'utilisation de l'extension
 
 ## État actuel
 
