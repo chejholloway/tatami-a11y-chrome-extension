@@ -100,7 +100,7 @@ jobs:
         run: npx playwright install chromium --with-deps
 
       - name: Run E2E tests
-        run: npx playwright test
+        run: xvfb-run --auto-servernum npx playwright test
         env:
           CI: true
           PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright
