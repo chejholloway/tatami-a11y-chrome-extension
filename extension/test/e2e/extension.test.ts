@@ -6,10 +6,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const EXTENSION_PATH = path.resolve(__dirname, "../../../dist");
 
-test.describe.configure({ retries: 1 });
+test.describe.configure({ retries: 1, mode: "serial" });
 
 let browser: Browser;
 let page: Page;
+let cachedExtensionId: string | null = null;
 
 test.beforeAll(async () => {
   // Launch browser with the unpacked extension
@@ -20,35 +21,52 @@ test.beforeAll(async () => {
       `--load-extension=${EXTENSION_PATH}`,
       "--no-sandbox",
       "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
     ],
   });
 
-  // Get the extension ID
-  const extensionId = await getExtensionId(browser);
-  console.log(`Extension ID: ${extensionId}`);
+  // Give the extension more time to load
+  await new Promise((r) => setTimeout(r, 2000));
+
+  // Wait for extension to load by checking for service workers with a longer timeout
+  cachedExtensionId = await getExtensionId(browser);
+  console.log(`Extension ID: ${cachedExtensionId}`);
 
   // Create a new page for testing
   page = await browser.newPage();
 });
 
 async function getExtensionId(context: BrowserContext): Promise<string> {
-  const backgrounds = context.serviceWorkers();
-  for (const worker of backgrounds) {
-    const url = worker.url();
-    if (url.startsWith("chrome-extension://")) {
-      return url.split("/")[2];
+  const maxAttempts = 150; // 150 attempts with 100ms delay = 15 second timeout
+  const delay = 100;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    // Try service workers first
+    const workers = context.serviceWorkers();
+    for (const worker of workers) {
+      const url = worker.url();
+      if (url.startsWith("chrome-extension://")) {
+        return url.split("/")[2];
+      }
+    }
+
+    // Try background pages as fallback
+    const pages = context.pages();
+    for (const page of pages) {
+      const url = page.url();
+      if (url.startsWith("chrome-extension://")) {
+        return url.split("/")[2];
+      }
+    }
+
+    if (attempt < maxAttempts - 1) {
+      await new Promise((r) => setTimeout(r, delay));
     }
   }
-  // Fallback: check localStorage or wait for extension to register
-  await new Promise((r) => setTimeout(r, 1000));
-  const workers = context.serviceWorkers();
-  for (const worker of workers) {
-    const url = worker.url();
-    if (url.startsWith("chrome-extension://")) {
-      return url.split("/")[2];
-    }
-  }
-  throw new Error("Could not find extension ID");
+
+  throw new Error(
+    "Could not find extension ID after 15 seconds - extension may not be loading properly",
+  );
 }
 
 test.afterAll(async () => {
@@ -58,8 +76,7 @@ test.afterAll(async () => {
 test.describe("E2E: Extension Load", () => {
   test("extension should be installed and visible", async () => {
     // Check that extension is loaded by looking at the toolbar
-    const extensionId = await getExtensionId(browser);
-    expect(extensionId).toBeTruthy();
+    expect(cachedExtensionId).toBeTruthy();
   });
 
   test("popup should open when clicking extension icon", async () => {
@@ -68,8 +85,7 @@ test.describe("E2E: Extension Load", () => {
 
     // Click the extension action (this opens the popup)
     // In Playwright, we can't easily click the toolbar icon, so we navigate directly to the popup
-    const extensionId = await getExtensionId(browser);
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     // Wait for popup to load
     await page.waitForSelector("header h1");
@@ -78,12 +94,6 @@ test.describe("E2E: Extension Load", () => {
 });
 
 test.describe("E2E: On-Demand Injection Flow", () => {
-  let extensionId: string;
-
-  test.beforeAll(async () => {
-    extensionId = await getExtensionId(browser);
-  });
-
   test("content script should NOT run on page load without user action", async () => {
     // Navigate to a page with tatami components
     await page.goto(
@@ -112,7 +122,7 @@ test.describe("E2E: On-Demand Injection Flow", () => {
     );
 
     // Open popup
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     // Wait for scan to complete
     await page.waitForSelector(".component-item, .empty-state", { timeout: 10000 });
@@ -129,7 +139,7 @@ test.describe("E2E: On-Demand Injection Flow", () => {
         "</body></html>",
     );
 
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     await page.waitForSelector(".component-item", { timeout: 10000 });
 
@@ -151,7 +161,7 @@ test.describe("E2E: On-Demand Injection Flow", () => {
         "</body></html>",
     );
 
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     await page.waitForSelector(".component-item, .empty-state", { timeout: 10000 });
 
@@ -166,14 +176,8 @@ test.describe("E2E: On-Demand Injection Flow", () => {
 });
 
 test.describe("E2E: Popup Functionality", () => {
-  let extensionId: string;
-
-  test.beforeAll(async () => {
-    extensionId = await getExtensionId(browser);
-  });
-
   test("popup should have correct title and links", async () => {
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     await expect(page.locator("header h1")).toHaveText("tatami-a11y Audit");
 
@@ -200,7 +204,7 @@ test.describe("E2E: Popup Functionality", () => {
     await page.goto(
       'data:text/html,<html><body><div data-tatami-component="accordion" style="color: #999; background: #fff;">Test</div></body></html>',
     );
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     await page.waitForSelector(".component-item", { timeout: 10000 });
 
@@ -221,7 +225,7 @@ test.describe("E2E: Popup Functionality", () => {
     await page.goto(
       'data:text/html,<html><body><div data-tatami-component="accordion">Test</div></body></html>',
     );
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     await page.waitForSelector(".component-item", { timeout: 10000 });
 
@@ -235,17 +239,11 @@ test.describe("E2E: Popup Functionality", () => {
 });
 
 test.describe("E2E: Warning Interceptor", () => {
-  let extensionId: string;
-
-  test.beforeAll(async () => {
-    extensionId = await getExtensionId(browser);
-  });
-
   test("should intercept tatami-a11y warnings", async () => {
     await page.goto(
       'data:text/html,<html><body><div data-tatami-component="accordion">Test</div></body></html>',
     );
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     // Trigger a warning from the page
     await page.evaluate(() => {
@@ -262,12 +260,6 @@ test.describe("E2E: Warning Interceptor", () => {
 });
 
 test.describe("E2E: Regression Tripwire - No Always-On Injection", () => {
-  let extensionId: string;
-
-  test.beforeAll(async () => {
-    extensionId = await getExtensionId(browser);
-  });
-
   test("should NOT inject content script on page without user interaction", async () => {
     // This is the critical tripwire test
     // If this fails, it means the extension regressed to always-on injection
@@ -294,7 +286,7 @@ test.describe("E2E: Regression Tripwire - No Always-On Injection", () => {
     );
 
     // Open popup - this should trigger injection
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     await page.waitForSelector(".component-item, .empty-state", { timeout: 10000 });
 
@@ -313,7 +305,7 @@ test.describe("E2E: Regression Tripwire - No Always-On Injection", () => {
 
     // Open popup multiple times
     for (let i = 0; i < 3; i++) {
-      await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+      await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
       await page.waitForSelector(".component-item, .empty-state", { timeout: 5000 });
       await page.close();
       page = await browser.newPage();
@@ -321,19 +313,13 @@ test.describe("E2E: Regression Tripwire - No Always-On Injection", () => {
 
     // Should not have crashed or have errors
     // Just verify the last page loads correctly
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
     await page.waitForSelector("header h1");
     expect(await page.textContent("header h1")).toBe("tatami-a11y Audit");
   });
 });
 
 test.describe("E2E: Multiple Components", () => {
-  let extensionId: string;
-
-  test.beforeAll(async () => {
-    extensionId = await getExtensionId(browser);
-  });
-
   test("should detect multiple component types on same page", async () => {
     await page.goto(
       "data:text/html,<html><body>" +
@@ -344,7 +330,7 @@ test.describe("E2E: Multiple Components", () => {
         "</body></html>",
     );
 
-    await page.goto(`chrome-extension://${extensionId}/extension/popup.html`);
+    await page.goto(`chrome-extension://${cachedExtensionId}/extension/popup.html`);
 
     await page.waitForSelector(".component-item", { timeout: 10000 });
 

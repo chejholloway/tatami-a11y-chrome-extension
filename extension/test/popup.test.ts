@@ -342,7 +342,8 @@ describe("Popup Unit Tests", () => {
 
   describe("WARNING_INTERCEPTED message handling", () => {
     it("should add warning to list and re-render", async () => {
-      // Mock the message listener setup
+      await import("../popup.ts");
+
       const mockWarning = {
         message: "tatami-a11y: test",
         source: "test.ts:1",
@@ -362,6 +363,8 @@ describe("Popup Unit Tests", () => {
     });
 
     it("should limit warnings to 50", async () => {
+      await import("../popup.ts");
+
       (window as any).currentWarnings = Array(51).fill({
         message: "test",
         source: "test",

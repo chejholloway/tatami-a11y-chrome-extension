@@ -66,6 +66,10 @@ This extension wraps the `tatami-a11y` component library as a browser extension.
 - Untested on non-Chrome Chromium browsers (Edge, Brave, etc.)
 - Warning limit hardcoded to 50 in popup, 100 in interceptor
 
+## Privacy Policy
+
+This extension processes all data locally in your browser. No data is transmitted to external servers. See [PRIVACY.md](PRIVACY.md) for details.
+
 ## Install
 
 This repo uses `pnpm`.
@@ -176,27 +180,7 @@ pnpm lint
 
 ## Contributing
 
-### Fixing bugs
-
-1. Install dependencies with `pnpm install`.
-2. Make your code change in `extension/` or root config.
-3. Run tests: `pnpm test` and `pnpm typecheck`.
-4. Build to verify: `pnpm build`.
-5. Load the unpacked extension from `dist/` for manual testing.
-
-### Adding features
-
-- Keep permission scope minimal (prefer `activeTab` over broader permissions).
-- Use on-demand script injection rather than always-on content scripts.
-- If adding web-accessible resources, update `extension/manifest.json`.
-- Add tests for new functionality (unit/integration and E2E where applicable).
-- Ensure all user-derived content is sanitized with `escapeHtml` before rendering.
-
-### Code style
-
-- Follow existing TypeScript / ESM style.
-- Keep exported API names stable if used by tests or service worker.
-- Use `escapeHtml` for any user-page-derived content rendered into extension UI.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding guidelines, and testing instructions.
 
 ## Security considerations
 

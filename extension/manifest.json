@@ -3,10 +3,7 @@
   "version": "0.1.0",
   "manifest_version": 3,
   "description": "Accessibility audit panel and code snippet generator for tatami-a11y components",
-  "permissions": [
-    "activeTab",
-    "scripting"
-  ],
+  "permissions": ["activeTab", "scripting"],
   "host_permissions": [],
   "action": {
     "default_popup": "popup.html",
@@ -15,6 +12,9 @@
   "background": {
     "service_worker": "background.js",
     "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
   },
   "web_accessible_resources": [
     {
