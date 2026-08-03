@@ -208,7 +208,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '20'
+          cache: 'pnpm'
 
       - name: Check tatami-a11y dependency
         run: |
