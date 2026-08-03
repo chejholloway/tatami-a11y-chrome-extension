@@ -20,6 +20,8 @@
 
 特别感谢 [Mark Mind](https://www.markmind.dev/) 使这些翻译成为可能。
 
+**[USAGE.md](USAGE.md)** — 开发者使用指南
+
 # tatami-a11y Chrome 扩展
 
 一个为 `tatami-a11y` 组件提供可访问性审计的 Chrome 扩展。它会扫描活动标签页中的 tatami-a11y 组件，运行自动化的 Axe 可访问性检查，并在弹出界面中显示带有可修复代码片段的结果。

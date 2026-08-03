@@ -20,6 +20,8 @@
 
 [Mark Mind](https://www.markmind.dev/) 님께 번역을 가능하게 해주신 점에 감사드립니다.
 
+**[USAGE.md](USAGE.md)** — 확장 프로그램 사용 가이드
+
 # tatami-a11y Chrome 확장
 
 `tatami-a11y` 구성 요소에 대한 접근성 감사를 수행하는 Chrome 확장 프로그램입니다. 활성 탭에서 tatami-a11y 구성 요소를 스캔하고 자동화된 Axe 접근성 검사를 실행하며 팝업 인터페이스에서 수정 가능한 코드 스니펫과 함께 결과를 표시합니다.
