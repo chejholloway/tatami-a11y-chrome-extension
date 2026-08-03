@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/master/docs/schema.json",
+  "formatter": {
+    "indent_style": "space",
+    "indent_size": 2,
+    "line_width": 100,
+    "quote_style": "single"
+  },
+  "linter": {
+    "rules": {
+      "no-console": "error",
+      "no-debugger": "error",
+      "no-empty": "warn",
+      "no-unused-vars": "error",
+      "no-undef": "error",
+      "no-var": "error",
+      "prefer-const": "error",
+      "eqeqeq": "error",
+      "no-multi-spaces": "warn",
+      "no-trailing-spaces": "warn",
+      "semi": ["error", "always"],
+      "quotes": ["error", "single"]
+    }
+  },
+  "ignore": ["node_modules", "dist", "build", "coverage"]
+}

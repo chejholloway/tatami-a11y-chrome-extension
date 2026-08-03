@@ -19,3 +19,9 @@ extension/dist/
 
 extension/.kilo/
 .kilo/
+
+test-results/
+playwright-report/
+playwright-report/index.html
+.husky/
+test-output.json

@@ -13,11 +13,13 @@
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
-    "baseUrl": ".",
+    "declaration": false,
+    "outDir": "./dist",
+    "types": ["chrome", "node"],
     "paths": {
-      "@/*": ["extension/*"]
+      "@/*": ["./extension/*"]
     }
   },
-  "include": ["extension/**/*.ts", "extension/**/*.d.ts"],
-  "exclude": ["node_modules", "dist", "extension/test"]
+  "include": ["./extension/**/*.ts", "./extension/**/*.d.ts"],
+  "exclude": ["node_modules", "dist", "./extension/test"]
 }

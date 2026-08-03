@@ -4,17 +4,17 @@
 
 ## Lies dieses README in deiner Sprache
 
-| Sprache | README |
-|:---------|:---------|
-| 🇺🇸 English | [README.md](https://github.com/chejholloway/tatami-a11y/blob/main/README.md) |
-| 🌐 العربية (Arabic) | [README_ar.md](https://github.com/chejholloway/tatami-a11y/blob/main/README_ar.md) |
-| 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](https://github.com/chejholloway/tatami-a11y/blob/main/README_br-pt.md) |
-| 🇨🇳 简体中文 (Simplified Chinese) | [README_cn.md](https://github.com/chejholloway/tatami-a11y/blob/main/README_cn.md) |
-| 🇩🇪 Deutsch (German) | [README_de.md](https://github.com/chejholloway/tatami-a11y/blob/main/README_de.md) |
-| 🇪🇸 Español (Spanish) | [README_es.md](https://github.com/chejholloway/tatami-a11y/blob/main/README_es.md) |
-| 🇫🇷 Français (French) | [README_fr.md](https://github.com/chejholloway/tatami-a11y/blob/main/README_fr.md) |
-| 🇯🇵 日本語 (Japanese) | [README_jp.md](https://github.com/chejholloway/tatami-a11y/blob/main/README_jp.md) |
-| 🇰🇷 한국어 (Korean) | [README_kr.md](https://github.com/chejholloway/tatami-a11y/blob/main/README_kr.md) |
+| Sprache                                       | README                             |
+| :-------------------------------------------- | :--------------------------------- |
+| 🇺🇸 English                                    | [README.md](README.md)             |
+| 🌐 العربية (Arabic)                           | [README_ar.md](README_ar.md)       |
+| 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](README_br-pt.md) |
+| 🇨🇳 简体中文 (Simplified Chinese)              | [README_cn.md](README_cn.md)       |
+| 🇩🇪 Deutsch (German)                           | [README_de.md](README_de.md)       |
+| 🇪🇸 Español (Spanish)                          | [README_es.md](README_es.md)       |
+| 🇫🇷 Français (French)                          | [README_fr.md](README_fr.md)       |
+| 🇯🇵 日本語 (Japanese)                          | [README_jp.md](README_jp.md)       |
+| 🇰🇷 한국어 (Korean)                            | [README_kr.md](README_kr.md)       |
 
 ### 🙏🏽 Übersetzungsnachweis
 

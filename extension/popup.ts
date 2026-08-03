@@ -3,7 +3,7 @@ interface ScanResult {
   selector: string;
   violations: Array<{
     id: string;
-    impact: 'critical' | 'serious' | 'moderate' | 'minor';
+    impact: "critical" | "serious" | "moderate" | "minor";
     description: string;
     help: string;
     helpUrl: string;
@@ -30,69 +30,83 @@ declare global {
 
 window.currentResults ??= [];
 window.currentWarnings ??= [];
-window.componentList ??= document.getElementById('componentList')!;
-window.emptyState ??= document.getElementById('emptyState')!;
-window.warningList ??= document.getElementById('warningList')!;
-window.statusEl ??= document.getElementById('status')!;
+window.componentList ??= getRequiredElement("componentList");
+window.emptyState ??= getRequiredElement("emptyState");
+window.warningList ??= getRequiredElement("warningList");
+window.statusEl ??= getRequiredElement("status");
 
-if (!window.componentList || !window.emptyState || !window.warningList || !window.statusEl) {
-  throw new Error('Missing required popup elements');
+function getRequiredElement(id: string): HTMLElement {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing required popup element: ${id}`);
+  return element;
 }
 
-export function setStatus(text: string, className: 'ready' | 'scanning' | 'error' = 'ready'): void {
+if (!window.componentList || !window.emptyState || !window.warningList || !window.statusEl) {
+  throw new Error("Missing required popup elements");
+}
+
+export function setStatus(text: string, className: "ready" | "scanning" | "error" = "ready"): void {
   window.statusEl.textContent = text;
   window.statusEl.className = `status ${className}`;
 }
 
 export async function triggerScan(): Promise<void> {
-  setStatus('Scanning...', 'scanning');
+  setStatus("Scanning...", "scanning");
   try {
-    const injectResponse = await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
+    const injectResponse = await chrome.runtime.sendMessage({ type: "ENSURE_CONTENT_SCRIPT" });
     if (!injectResponse.success) {
-      throw new Error(injectResponse.error || 'Content script injection failed');
+      throw new Error(injectResponse.error || "Content script injection failed");
     }
 
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
+    const response = await chrome.runtime.sendMessage({ type: "GET_SCAN_RESULTS" });
     if (response.success && response.results) {
       window.currentResults = response.results;
       renderComponents();
-      setStatus(`Found ${window.currentResults.length} component(s)`, 'ready');
+      setStatus(`Found ${window.currentResults.length} component(s)`, "ready");
     } else {
-      throw new Error(response.error || 'Scan failed');
+      throw new Error(response.error || "Scan failed");
     }
   } catch (error) {
-    setStatus('Scan failed', 'error');
+    setStatus("Scan failed", "error");
     console.error(error);
   }
 }
 
 export function renderComponents(): void {
   if (window.currentResults.length === 0) {
-    window.emptyState.style.display = 'block';
+    window.emptyState.style.display = "block";
     return;
   }
-  window.emptyState.style.display = 'none';
+  window.emptyState.style.display = "none";
 
-  window.componentList.innerHTML = window.currentResults.map((result) => {
-    const maxImpact = result.violations.reduce((max: 'critical' | 'serious' | 'moderate' | 'minor', violation) => {
-      const order = { critical: 4, serious: 3, moderate: 2, minor: 1 };
-      return order[violation.impact] > order[max] ? violation.impact : max;
-    }, 'minor');
+  window.componentList.innerHTML = window.currentResults
+    .map((result) => {
+      const maxImpact = result.violations.reduce(
+        (max: "critical" | "serious" | "moderate" | "minor", violation) => {
+          const order = { critical: 4, serious: 3, moderate: 2, minor: 1 };
+          return order[violation.impact] > order[max] ? violation.impact : max;
+        },
+        "minor",
+      );
 
-    const violationCount = result.violations.length;
-    const countClass = violationCount === 0 ? 'none' : maxImpact;
+      const violationCount = result.violations.length;
+      const countClass = violationCount === 0 ? "none" : maxImpact;
 
-    return `
+      return `
       <div class="component-item" data-selector="${escapeHtml(result.selector)}">
         <div class="component-header">
           <span class="component-name">${escapeHtml(result.component)}</span>
           <span class="violation-count ${countClass}">
-            ${violationCount} violation${violationCount !== 1 ? 's' : ''}
+            ${violationCount} violation${violationCount !== 1 ? "s" : ""}
           </span>
         </div>
-        ${result.violations.length > 0 ? `
+        ${
+          result.violations.length > 0
+            ? `
           <div class="violations">
-            ${result.violations.map((violation) => `
+            ${result.violations
+              .map(
+                (violation) => `
               <div class="violation">
                 <span class="impact-badge ${violation.impact}">${violation.impact}</span>
                 <span class="violation-desc">${escapeHtml(violation.description)}</span>
@@ -103,15 +117,20 @@ export function renderComponents(): void {
                   <a class="btn btn-ghost" href="${violation.helpUrl}" target="_blank">WCAG Ref</a>
                 </div>
               </div>
-            `).join('')}
+            `,
+              )
+              .join("")}
           </div>
-        ` : ''}
+        `
+            : ""
+        }
       </div>
     `;
-  }).join('');
+    })
+    .join("");
 
-  window.componentList.querySelectorAll('.copy-fix').forEach((button) => {
-    button.addEventListener('click', (clickEvent) => {
+  window.componentList.querySelectorAll(".copy-fix").forEach((button) => {
+    button.addEventListener("click", (clickEvent) => {
       const currentTarget = clickEvent.currentTarget;
       if (!(currentTarget instanceof HTMLElement)) return;
       const violationJson = currentTarget.dataset.violation;
@@ -119,13 +138,15 @@ export function renderComponents(): void {
       const violation = JSON.parse(violationJson);
       copyFixSnippet(violation);
       const originalText = currentTarget.textContent;
-      currentTarget.textContent = 'Copied!';
-      setTimeout(() => { currentTarget.textContent = originalText ?? 'Copy Fix'; }, 1500);
+      currentTarget.textContent = "Copied!";
+      setTimeout(() => {
+        currentTarget.textContent = originalText ?? "Copy Fix";
+      }, 1500);
     });
   });
 
-  window.componentList.querySelectorAll('.inspect-el').forEach((button) => {
-    button.addEventListener('click', (clickEvent) => {
+  window.componentList.querySelectorAll(".inspect-el").forEach((button) => {
+    button.addEventListener("click", (clickEvent) => {
       const currentTarget = clickEvent.currentTarget;
       if (!(currentTarget instanceof HTMLElement)) return;
       const selector = currentTarget.dataset.selector;
@@ -149,7 +170,9 @@ export function renderWarnings(): void {
     return;
   }
 
-  window.warningList.innerHTML = window.currentWarnings.map((warning) => `
+  window.warningList.innerHTML = window.currentWarnings
+    .map(
+      (warning) => `
     <div class="component-item">
       <div class="component-header">
         <span class="component-name" style="background:#fff7ed;color:#ea580c;">Console Warning</span>
@@ -163,29 +186,31 @@ export function renderWarnings(): void {
         </div>
       </div>
     </div>
-  `).join('');
+  `,
+    )
+    .join("");
 }
 
 export function escapeHtml(text: string): string {
   const entities: Record<string, string> = {
-    '&': ['&', 'amp;'].join(''),
-    '<': ['&', 'lt;'].join(''),
-    '>': ['&', 'gt;'].join(''),
-    '"': ['&', 'quot;'].join(''),
-    "'": ['&', '#39;'].join(''),
+    "&": ["&", "amp;"].join(""),
+    "<": ["&", "lt;"].join(""),
+    ">": ["&", "gt;"].join(""),
+    '"': ["&", "quot;"].join(""),
+    "'": ["&", "#39;"].join(""),
   };
   return text.replace(/[&<>"']/g, (char) => entities[char] ?? char);
 }
 
-export function copyFixSnippet(violation: ScanResult['violations'][0]): void {
+export function copyFixSnippet(violation: ScanResult["violations"][0]): void {
   navigator.clipboard?.writeText(generateFixSnippet(violation));
 }
 
-export function generateFixSnippet(violation: ScanResult['violations'][0]): string {
+export function generateFixSnippet(violation: ScanResult["violations"][0]): string {
   const fixes: Record<string, string> = {
-    'color-contrast': `// Fix for: ${violation.id} (${violation.impact})
+    "color-contrast": `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
-// Element: ${violation.nodes[0]?.html || 'unknown'}
+// Element: ${violation.nodes[0]?.html || "unknown"}
 
 // Ensure foreground/background contrast >= 4.5:1 (AA) or 7:1 (AAA)
 // Adjust colors to meet requirements
@@ -200,9 +225,9 @@ element.style.backgroundColor = '#1a1a1a'; // Dark background
 
 // Test with: https://webaim.org/resources/contrastchecker/`,
 
-    'keyboard': `// Fix for: ${violation.id} (${violation.impact})
+    keyboard: `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
-// Element: ${violation.nodes[0]?.html || 'unknown'}
+// Element: ${violation.nodes[0]?.html || "unknown"}
 
 // Make element focusable and operable via keyboard
 
@@ -226,9 +251,9 @@ element.addEventListener('blur', () => {
   element.style.boxShadow = '';
 });`,
 
-    'aria-required-attr': `// Fix for: ${violation.id} (${violation.impact})
+    "aria-required-attr": `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
-// Element: ${violation.nodes[0]?.html || 'unknown'}
+// Element: ${violation.nodes[0]?.html || "unknown"}
 
 // Add required ARIA attribute based on element role
 
@@ -244,9 +269,9 @@ element.setAttribute('aria-label', 'Descriptive button label');
 // Or reference existing label:
 element.setAttribute('aria-labelledby', 'label-element-id');`,
 
-    'aria-valid-attr': `// Fix for: ${violation.id} (${violation.impact})
+    "aria-valid-attr": `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
-// Element: ${violation.nodes[0]?.html || 'unknown'}
+// Element: ${violation.nodes[0]?.html || "unknown"}
 
 // Remove invalid ARIA attribute and add valid one
 
@@ -262,9 +287,9 @@ element.setAttribute('aria-labelledby', 'label-element-id');`,
 element.removeAttribute('aria-invalidattr');
 element.setAttribute('aria-expanded', 'false');`,
 
-    'label': `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+    label: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Option 1: Wrap label around input (implicit association) -->
 <label>
@@ -283,9 +308,9 @@ element.setAttribute('aria-expanded', 'false');`,
 <span id="email-label">Email address</span>
 <input type="email" aria-labelledby="email-label" name="email">`,
 
-    'heading-order': `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+    "heading-order": `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Correct heading hierarchy - never skip levels -->
 <h1>Main page title</h1>
@@ -299,9 +324,9 @@ element.setAttribute('aria-expanded', 'false');`,
 <!-- Incorrect - skips from h1 to h3 -->
 <!-- <h1>Title</h1><h3>Section</h3> -->`,
 
-    'image-alt': `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+    "image-alt": `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Informative images: descriptive alt -->
 <img src="chart.png" alt="Bar chart showing 40% increase in Q3 sales">
@@ -315,9 +340,9 @@ element.setAttribute('aria-expanded', 'false');`,
 <img src="diagram.png" alt="Flowchart of user journey" aria-describedby="diagram-desc">
 <div id="diagram-desc">Detailed description of the flowchart...</div>`,
 
-    'landmark-one-main': `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+    "landmark-one-main": `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Exactly one <main> per page -->
 <body>
@@ -331,9 +356,9 @@ element.setAttribute('aria-expanded', 'false');`,
 
 <!-- Remove extra main elements or convert to section/article/aside -->`,
 
-    'region': `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+    region: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Add role="region" with aria-label or aria-labelledby -->
 <div role="region" aria-label="Search results">
@@ -353,7 +378,7 @@ element.setAttribute('aria-expanded', 'false');`,
   return `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
 // WCAG Reference: ${violation.helpUrl}
-// Affected element: ${violation.nodes[0]?.html || 'unknown'}
+// Affected element: ${violation.nodes[0]?.html || "unknown"}
 
 // TODO: Implement fix based on violation details
 // 1. Identify the specific accessibility issue
@@ -364,23 +389,23 @@ console.log('Fix needed for:', '${violation.id}');`;
 }
 
 export function inspectElement(selector: string): void {
-  chrome.runtime.sendMessage({ type: 'INSPECT_ELEMENT', selector });
+  chrome.runtime.sendMessage({ type: "INSPECT_ELEMENT", selector });
   window.close();
 }
 
 chrome.runtime.onMessage.addListener((message) => {
-  if (message.type === 'WARNING_INTERCEPTED') {
+  if (message.type === "WARNING_INTERCEPTED") {
     window.currentWarnings = [message.warning, ...window.currentWarnings].slice(0, 50);
     renderWarnings();
   }
 });
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener("DOMContentLoaded", () => {
   triggerScan();
 
   const observer = new MutationObserver(() => {
     // If the page added tatami components after an empty first scan, re-run it
-    const hasComponents = document.querySelector('[data-tatami-component]');
+    const hasComponents = document.querySelector("[data-tatami-component]");
     if (hasComponents && window.currentResults.length === 0) {
       triggerScan();
     }
