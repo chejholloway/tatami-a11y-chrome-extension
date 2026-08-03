@@ -1,78 +1,52 @@
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === 'INJECT_SCANNER') {
-    const tabId = sender.tab?.id;
-    if (!tabId) {
-      sendResponse({ success: false, error: 'No tab ID' });
-      return;
-    }
+type SendResponse = (response?: unknown) => void;
 
-    chrome.scripting.executeScript({
-      target: { tabId },
-      files: ['scanner.js'],
-    }).then(() => {
-      sendResponse({ success: true });
-    }).catch((err) => {
-      sendResponse({ success: false, error: err.message });
-    });
-
-    return true; // async response
+const handleInjection = (fileName: string) => async (tabId: number): Promise<{ success: boolean; error?: string }> => {
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: [fileName] });
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
+};
 
-  if (message.type === 'INJECT_AUDIT_PANEL') {
-    const tabId = sender.tab?.id;
-    if (!tabId) {
-      sendResponse({ success: false, error: 'No tab ID' });
-      return;
-    }
-
-    chrome.scripting.executeScript({
-      target: { tabId },
-      files: ['audit-panel.js'],
-    }).then(() => {
-      sendResponse({ success: true });
-    }).catch((err) => {
-      sendResponse({ success: false, error: err.message });
-    });
-
-    return true;
+const injectScript = (fileName: string) => async (_message: unknown, sender: chrome.runtime.MessageSender, sendResponse: SendResponse): Promise<boolean> => {
+  const tabId = sender.tab?.id;
+  if (!tabId) {
+    sendResponse({ success: false, error: 'No tab ID' });
+    return false;
   }
+  handleInjection(fileName)(tabId).then(sendResponse);
+  return true;
+};
 
-  if (message.type === 'ENSURE_CONTENT_SCRIPT') {
-    const tabId = sender.tab?.id;
-    if (!tabId) {
-      sendResponse({ success: false, error: 'No tab ID' });
-      return;
+export function handleRuntimeMessage(message: { type: string }, sender: chrome.runtime.MessageSender, sendResponse: SendResponse): boolean | Promise<boolean> {
+  switch (message.type) {
+    case 'INJECT_SCANNER':
+    case 'INJECT_AUDIT_PANEL':
+    case 'ENSURE_CONTENT_SCRIPT': {
+      const fileName = message.type === 'INJECT_SCANNER' ? 'scanner.js' : message.type === 'INJECT_AUDIT_PANEL' ? 'audit-panel.js' : 'content.js';
+      return injectScript(fileName)(message, sender, sendResponse);
     }
-
-    chrome.scripting.executeScript({
-      target: { tabId },
-      files: ['content.js'],
-    }).then(() => {
-      sendResponse({ success: true });
-    }).catch((err) => {
-      sendResponse({ success: false, error: err.message });
-    });
-
-    return true;
-  }
-
-  if (message.type === 'GET_SCAN_RESULTS') {
-    const tabId = sender.tab?.id;
-    if (!tabId) {
-      sendResponse({ success: false, error: 'No tab ID' });
-      return;
-    }
-
-    chrome.tabs.sendMessage(tabId, { type: 'GET_SCAN_RESULTS' }, (response) => {
-      if (chrome.runtime.lastError) {
-        sendResponse({ success: false, error: chrome.runtime.lastError.message });
-      } else {
-        sendResponse(response);
+    case 'GET_SCAN_RESULTS': {
+      const tabId = sender.tab?.id;
+      if (!tabId) {
+        sendResponse({ success: false, error: 'No tab ID' });
+        return false;
       }
-    });
-
-    return true;
+      chrome.tabs.sendMessage(tabId, { type: 'GET_SCAN_RESULTS' }, (response) => {
+        if (chrome.runtime.lastError) {
+          sendResponse({ success: false, error: chrome.runtime.lastError?.message });
+        } else {
+          sendResponse(response);
+        }
+      });
+      return true;
+    }
+    default:
+      return false;
   }
-});
+}
+
+chrome.runtime.onMessage.addListener(handleRuntimeMessage);
 
 // Removed action.onClicked since popup handles injection

@@ -2,7 +2,7 @@ interface ScanResult {
   component: string;
   selector: string;
   element: Element;
-  violations: AxeViolation[];
+  violations: Array<AxeViolation>;
 }
 
 interface AxeViolation {
@@ -12,7 +12,7 @@ interface AxeViolation {
   help: string;
   helpUrl: string;
   nodes: Array<{
-    target: string[];
+    target: Array<string>;
     html: string;
   }>;
 }
@@ -20,12 +20,12 @@ interface AxeViolation {
 interface AxeRunOptions {
   runOnly?: {
     type: 'tag' | 'rule';
-    values: string[];
+    values: Array<string>;
   };
 }
 
 interface AxeNodeResult {
-  target: string[];
+  target: Array<string>;
   html: string;
 }
 
@@ -35,59 +35,61 @@ interface AxeViolationResult {
   description: string;
   help: string;
   helpUrl: string;
-  nodes: AxeNodeResult[];
+  nodes: Array<AxeNodeResult>;
 }
 
 interface AxeResults {
-  violations: AxeViolationResult[];
+  violations: Array<AxeViolationResult>;
 }
 
-let scanResults: ScanResult[] = [];
+let scanResults: Array<ScanResult> = [];
+// Guard against overlapping scans (e.g. two GET_SCAN_RESULTS requests racing each other)
 let isScanning = false;
 
-const scanPage = async (): Promise<ScanResult[]> => {
+const scanPage = async (): Promise<Array<ScanResult>> => {
   if (isScanning) return scanResults;
   isScanning = true;
 
   try {
     const components = document.querySelectorAll('[data-tatami-component]');
-    const results: ScanResult[] = [];
-
-    for (const el of Array.from(components)) {
-      const componentName = el.getAttribute('data-tatami-component');
-      if (!componentName) continue;
-
-      const violations = await runAxeCheck(el);
-      results.push({
+    const scanPromises = Array.from(components).map(async (element) => {
+      const componentName = element.getAttribute('data-tatami-component');
+      if (!componentName) return null;
+      const violations = await runAxeCheck(element);
+      return {
         component: componentName,
-        selector: getUniqueSelector(el),
-        element: el,
+        selector: getUniqueSelector(element),
+        element,
         violations,
-      });
-    }
+      };
+    });
+
+    const results = (await Promise.all(scanPromises)).filter(
+      (result): result is ScanResult => result !== null
+    );
 
     scanResults = results;
     return results;
   } finally {
     isScanning = false;
   }
-}
+};
 
-async function runAxeCheck(element: Element): Promise<AxeViolation[]> {
+async function runAxeCheck(element: Element): Promise<Array<AxeViolation>> {
   try {
     const axe = await import('axe-core');
     const results: AxeResults = await axe.default.run(element, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
     });
-    return results.violations.map((v): AxeViolation => ({
-      id: v.id,
-      impact: v.impact || 'minor',
-      description: v.description,
-      help: v.help,
-      helpUrl: v.helpUrl,
-      nodes: v.nodes.map((n) => ({
-        target: n.target,
-        html: n.html,
+    return results.violations.map((violation): AxeViolation => ({
+      id: violation.id,
+      impact: violation.impact || 'minor',
+      description: violation.description,
+      help: violation.help,
+      helpUrl: violation.helpUrl,
+      nodes: violation.nodes.map((node) => ({
+        target: node.target,
+        html: node.html,
       })),
     }));
   } catch {
@@ -95,23 +97,28 @@ async function runAxeCheck(element: Element): Promise<AxeViolation[]> {
   }
 }
 
-function getUniqueSelector(el: Element): string {
-  if (el.id) return `#${el.id}`;
-  const parts: string[] = [];
-  let current: Element | null = el;
-  while (current && current !== document.body) {
-    let selector = current.tagName.toLowerCase();
-    if (current.className && typeof current.className === 'string') {
-      const classes = current.className.trim().split(/\s+/).filter(c => c);
-      if (classes.length) selector += '.' + classes.join('.');
-    }
-    if (current.getAttribute('data-tatami-component')) {
-      selector += `[data-tatami-component="${current.getAttribute('data-tatami-component')}"]`;
-    }
-    parts.unshift(selector);
-    current = current.parentElement;
+function buildSelectorPart(element: Element): string {
+  let selectorPart = element.tagName.toLowerCase();
+  if (element.className && typeof element.className === 'string') {
+    const classes = element.className.trim().split(/\s+/).filter((className) => className);
+    if (classes.length) selectorPart += '.' + classes.join('.');
   }
-  return parts.join(' > ');
+  const tatamiAttribute = element.getAttribute('data-tatami-component');
+  if (tatamiAttribute) {
+    selectorPart += `[data-tatami-component="${tatamiAttribute}"]`;
+  }
+  return selectorPart;
+}
+
+// Walk the ancestor chain recursively so the selector reads top-down (body -> element)
+function collectAncestorSelectors(element: Element | null): Array<string> {
+  if (!element || element === document.body) return [];
+  return [...collectAncestorSelectors(element.parentElement), buildSelectorPart(element)];
+}
+
+function getUniqueSelector(element: Element): string {
+  if (element.id) return `#${element.id}`;
+  return collectAncestorSelectors(element).join(' > ');
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -119,10 +126,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     scanPage().then((results) => {
       sendResponse({
         success: true,
-        results: results.map((r) => ({
-          component: r.component,
-          selector: r.selector,
-          violations: r.violations,
+        results: results.map((result) => ({
+          component: result.component,
+          selector: result.selector,
+          violations: result.violations,
         })),
       });
     });

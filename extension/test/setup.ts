@@ -110,6 +110,15 @@ beforeEach(() => {
 
   mockScripting.executeScript.mockResolvedValue([]);
 
+  // Restore onMessage listener plumbing (resetAllMocks in afterEach strips these)
+  mockRuntime.onMessage.addListener.mockImplementation((listener) => {
+    mockRuntime.onMessage.listeners.push(listener);
+  });
+  mockRuntime.onMessage.removeListener.mockImplementation((listener) => {
+    const idx = mockRuntime.onMessage.listeners.indexOf(listener);
+    if (idx >= 0) mockRuntime.onMessage.listeners.splice(idx, 1);
+  });
+
   // Reset runtime.lastError
   mockRuntime.lastError = null;
 

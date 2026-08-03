@@ -1,11 +1,28 @@
-import { Accordion, Carousel, Combobox, CommandPalette, DatePicker, Dialog, Disclosure, Dropdown, MenuButton, Modal, MultiselectListbox, ReorderableList, Tabs, Toast, Tooltip, TreeView } from 'tatami-a11y';
+import {
+  Accordion,
+  Carousel,
+  Combobox,
+  CommandPalette,
+  DatePicker,
+  Dialog,
+  Disclosure,
+  Dropdown,
+  MenuButton,
+  Modal,
+  MultiselectListbox,
+  ReorderableList,
+  Tabs,
+  Toast,
+  Tooltip,
+  TreeView,
+} from 'tatami-a11y';
 
 declare global {
   interface Window {
     __tatamiComponents__: Map<string, unknown>;
     __tatamiScanner__: {
-      scan: () => Promise<ScanResult[]>;
-      getResults: () => ScanResult[];
+      scan: () => Promise<Array<ScanResult>>;
+      getResults: () => Array<ScanResult>;
     };
   }
 }
@@ -14,7 +31,7 @@ interface ScanResult {
   component: string;
   selector: string;
   element: Element;
-  violations: AxeViolation[];
+  violations: Array<AxeViolation>;
   instance?: unknown;
 }
 
@@ -24,18 +41,18 @@ interface AxeViolation {
   description: string;
   help: string;
   helpUrl: string;
-  nodes: Array<{ target: string[]; html: string }>;
+  nodes: Array<{ target: Array<string>; html: string }>;
 }
 
 interface AxeRunOptions {
   runOnly?: {
     type: 'tag' | 'rule';
-    values: string[];
+    values: Array<string>;
   };
 }
 
 interface AxeNodeResult {
-  target: string[];
+  target: Array<string>;
   html: string;
 }
 
@@ -45,11 +62,11 @@ interface AxeViolationResult {
   description: string;
   help: string;
   helpUrl: string;
-  nodes: AxeNodeResult[];
+  nodes: Array<AxeNodeResult>;
 }
 
 interface AxeResults {
-  violations: AxeViolationResult[];
+  violations: Array<AxeViolationResult>;
 }
 
 const componentClasses = {
@@ -69,65 +86,76 @@ const componentClasses = {
   toast: Toast,
   tooltip: Tooltip,
   treeView: TreeView,
-};
+} as const;
 
-let scanResults: ScanResult[] = [];
+let scanResults: Array<ScanResult> = [];
 let axeCore: { default: { run: (element: Element, options: AxeRunOptions) => Promise<AxeResults> } } | null = null;
 
-async function loadAxeCore() {
+async function loadAxeCore(): Promise<NonNullable<typeof axeCore>> {
   if (!axeCore) {
-    axeCore = await import('axe-core') as { default: { run: (element: Element, options: AxeRunOptions) => Promise<AxeResults> } };
+    axeCore = await import('axe-core');
   }
   return axeCore;
 }
 
-function getUniqueSelector(el: Element): string {
-  if (el.id) return `#${el.id}`;
-  const parts: string[] = [];
-  let current: Element | null = el;
-  while (current && current !== document.body) {
-    let selector = current.tagName.toLowerCase();
-    if (current.className && typeof current.className === 'string') {
-      const classes = current.className.trim().split(/\s+/).filter(c => c);
-      if (classes.length) selector += '.' + classes.join('.');
-    }
-    const tatamiAttr = current.getAttribute('data-tatami-component');
-    if (tatamiAttr) selector += `[data-tatami-component="${tatamiAttr}"]`;
-    parts.unshift(selector);
-    current = current.parentElement;
+function buildSelectorPart(element: Element): string {
+  let selectorPart = element.tagName.toLowerCase();
+  if (element.className && typeof element.className === 'string') {
+    const classes = element.className.trim().split(/\s+/).filter((className) => className);
+    if (classes.length) selectorPart += '.' + classes.join('.');
   }
-  return parts.join(' > ');
+  const tatamiAttr = element.getAttribute('data-tatami-component');
+  if (tatamiAttr) selectorPart += `[data-tatami-component="${tatamiAttr}"]`;
+  return selectorPart;
 }
 
-async function runAxeCheck(element: Element): Promise<AxeViolation[]> {
+// Walk the ancestor chain recursively so the selector reads top-down (body -> element)
+function collectAncestorSelectors(element: Element | null): Array<string> {
+  if (!element || element === document.body) return [];
+  return [...collectAncestorSelectors(element.parentElement), buildSelectorPart(element)];
+}
+
+export function getUniqueSelector(element: Element): string {
+  if (element.id) return `#${element.id}`;
+  return collectAncestorSelectors(element).join(' > ');
+}
+
+export async function runAxeCheck(element: Element): Promise<Array<AxeViolation>> {
   const axe = await loadAxeCore();
   try {
     const results: AxeResults = await axe.default.run(element, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
     });
-    return results.violations.map((v): AxeViolation => ({
-      id: v.id,
-      impact: v.impact || 'minor',
-      description: v.description,
-      help: v.help,
-      helpUrl: v.helpUrl,
-      nodes: v.nodes.map((n) => ({ target: n.target, html: n.html })),
+    return results.violations.map((violation): AxeViolation => ({
+      id: violation.id,
+      impact: violation.impact ?? 'minor',
+      description: violation.description,
+      help: violation.help,
+      helpUrl: violation.helpUrl,
+      nodes: violation.nodes.map((node) => ({ target: node.target, html: node.html })),
     }));
   } catch {
     return [];
   }
 }
 
-function findTatamiInstances(element: Element): Map<string, unknown> {
+interface ContainerInfo {
+  container?: Element;
+}
+
+function hasContainer(value: unknown): value is ContainerInfo {
+  return value !== null && typeof value === 'object' && Object.hasOwn(value, 'container');
+}
+
+export function findTatamiInstances(element: Element): Map<string, unknown> {
   const instances = new Map<string, unknown>();
 
   if (window.__tatamiComponents__) {
-    for (const [key, value] of window.__tatamiComponents__) {
-      if (value && typeof value === 'object' && 'container' in value) {
-        const container = (value as { container?: Element }).container;
-        if (container === element || container?.contains?.(element)) {
-          instances.set(key, value);
-        }
+    const componentName = element.getAttribute('data-tatami-component');
+    if (componentName && window.__tatamiComponents__.has(componentName)) {
+      const value = window.__tatamiComponents__.get(componentName);
+      if (value) {
+        instances.set(componentName, value);
       }
     }
   }
@@ -135,32 +163,30 @@ function findTatamiInstances(element: Element): Map<string, unknown> {
   return instances;
 }
 
-export async function scanPage(): Promise<ScanResult[]> {
-  const components = document.querySelectorAll('[data-tatami-component]');
-  const results: ScanResult[] = [];
-
-  for (const el of Array.from(components)) {
-    const componentName = el.getAttribute('data-tatami-component');
-    if (!componentName) continue;
-
-    const violations = await runAxeCheck(el);
-    const instances = findTatamiInstances(el);
-    const instance = instances.get(componentName) || instances.values().next().value;
-
-    results.push({
+export async function scanPage(): Promise<Array<ScanResult>> {
+  const components = document.querySelectorAll?.('[data-tatami-component]') ?? [];
+  const scanPromises = Array.from(components).map(async (element) => {
+    const componentName = element.getAttribute('data-tatami-component');
+    if (!componentName) return null;
+    const violations = await runAxeCheck(element);
+    const instances = findTatamiInstances(element);
+    const instance = instances.get(componentName) ?? instances.values().next().value;
+    return {
       component: componentName,
-      selector: getUniqueSelector(el),
-      element: el,
+      selector: getUniqueSelector(element),
+      element,
       violations,
       instance,
-    });
-  }
+    };
+  });
+
+  const results = (await Promise.all(scanPromises)).filter((result) => result !== null) as Array<ScanResult>;
 
   scanResults = results;
   return results;
 }
 
-export function getScanResults(): ScanResult[] {
+export function getScanResults(): Array<ScanResult> {
   return scanResults;
 }
 
@@ -172,20 +198,20 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       scanPage().then((results) => {
         sendResponse({
           success: true,
-          results: results.map((r) => ({
-            component: r.component,
-            selector: r.selector,
-            violations: r.violations,
+          results: results.map((result) => ({
+            component: result.component,
+            selector: result.selector,
+            violations: result.violations,
           })),
         });
       });
     } else {
       sendResponse({
         success: true,
-        results: scanResults.map((r) => ({
-          component: r.component,
-          selector: r.selector,
-          violations: r.violations,
+        results: scanResults.map((result) => ({
+          component: result.component,
+          selector: result.selector,
+          violations: result.violations,
         })),
       });
     }

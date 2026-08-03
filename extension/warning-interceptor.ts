@@ -8,13 +8,14 @@ export interface InterceptedWarning {
 type WarningCallback = (warning: InterceptedWarning) => void;
 
 let originalWarn: typeof console.warn;
-let callbacks: WarningCallback[] = [];
+let callbacks: Array<WarningCallback> = [];
 let isIntercepting = false;
-let warningBuffer: InterceptedWarning[] = [];
+let warningBuffer: Array<InterceptedWarning> = [];
+// Keep a bounded buffer so an aggressive app can't balloon memory while the popup is closed
 const MAX_BUFFER = 100;
 
 function isTatamiWarning(message: string): boolean {
-  const tatamiPatterns = [
+  const patterns = [
     'tatami',
     'aria-',
     'focus-trap',
@@ -25,15 +26,15 @@ function isTatamiWarning(message: string): boolean {
     'announcer',
     'data-tatami-component',
   ];
-  return tatamiPatterns.some(p => message.toLowerCase().includes(p.toLowerCase()));
+  return patterns.some((pattern) => message.toLowerCase().includes(pattern.toLowerCase()));
 }
 
-function createWarningInterceptor() {
+function createWarningInterceptor(): void {
   if (isIntercepting) return;
 
   originalWarn = console.warn.bind(console);
-  console.warn = (...args: unknown[]) => {
-    const message = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+  console.warn = (...args: Array<unknown>) => {
+    const message = args.map((arg) => typeof arg === 'object' ? JSON.stringify(arg) : String(arg)).join(' ');
     const stack = new Error().stack;
 
     if (isTatamiWarning(message)) {
@@ -44,10 +45,9 @@ function createWarningInterceptor() {
         stack,
       };
 
-      warningBuffer.unshift(warning);
-      if (warningBuffer.length > MAX_BUFFER) warningBuffer.pop();
+      warningBuffer = [warning, ...warningBuffer].slice(0, MAX_BUFFER);
 
-      callbacks.forEach(cb => cb(warning));
+      callbacks.forEach((callback) => callback(warning));
     }
 
     originalWarn.apply(console, args);
@@ -59,11 +59,13 @@ function createWarningInterceptor() {
 function getCallerSource(stack?: string): string {
   if (!stack) return 'unknown';
   const lines = stack.split('\n');
-  for (const line of lines.slice(2)) {
-    const match = line.match(/at\s+(.+?)\s+\(?(https?:\/\/[^:]+:\d+:\d+|[^:]+:\d+:\d+)\)?/);
-    if (match && !match[1].includes('console.warn') && !match[1].includes('warning-interceptor')) {
-      return match[1].trim();
-    }
+  const match = lines.slice(2).find((line) => {
+    const lineMatch = line.match(/at\s+(.+?)\s+\(?(https?:\/\/[^:]+:\d+:\d+|[^:]+:\d+:\d+)\)?/);
+    return lineMatch !== null && !lineMatch[1].includes('console.warn') && !lineMatch[1].includes('warning-interceptor');
+  });
+  if (match) {
+    const finalMatch = match.match(/at\s+(.+?)\s+\(?(https?:\/\/[^:]+:\d+:\d+|[^:]+:\d+:\d+)\)?/);
+    if (finalMatch) return finalMatch[1].trim();
   }
   return 'unknown';
 }
@@ -82,11 +84,11 @@ export function stopWarningInterception(): void {
 export function onWarning(callback: WarningCallback): () => void {
   callbacks.push(callback);
   return () => {
-    callbacks = callbacks.filter(cb => cb !== callback);
+    callbacks = callbacks.filter((existingCallback) => existingCallback !== callback);
   };
 }
 
-export function getBufferedWarnings(): InterceptedWarning[] {
+export function getBufferedWarnings(): Array<InterceptedWarning> {
   return [...warningBuffer];
 }
 

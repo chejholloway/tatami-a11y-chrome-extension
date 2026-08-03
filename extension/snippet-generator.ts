@@ -4,7 +4,7 @@ export interface Violation {
   description: string;
   help: string;
   helpUrl: string;
-  nodes: Array<{ target: string[]; html: string }>;
+  nodes: Array<{ target: Array<string>; html: string }>;
 }
 
 export interface FixSnippet {
@@ -15,15 +15,15 @@ export interface FixSnippet {
 }
 
 const FIX_TEMPLATES: Record<string, (violation: Violation) => FixSnippet> = {
-  'color-contrast': (v) => ({
-    violationId: v.id,
+  'color-contrast': (violation) => ({
+    violationId: violation.id,
     language: 'javascript',
     description: 'Increase color contrast ratio to meet WCAG AA (4.5:1) or AAA (7:1)',
-    snippet: `// Fix for: ${v.id} (${v.impact})
-// ${v.help}
-// Element: ${v.nodes[0]?.html || 'unknown'}
+    snippet: `// Fix for: ${violation.id} (${violation.impact})
+// ${violation.help}
+// Element: ${violation.nodes[0]?.html || 'unknown'}
 
-// Ensure foreground/background contrast ≥ 4.5:1 (AA) or 7:1 (AAA)
+// Ensure foreground/background contrast >= 4.5:1 (AA) or 7:1 (AAA)
 // Adjust colors to meet requirements
 
 // Example - darken text on light background:
@@ -37,13 +37,13 @@ element.style.backgroundColor = '#1a1a1a'; // Dark background
 // Test with: https://webaim.org/resources/contrastchecker/`,
   }),
 
-  'keyboard': (v) => ({
-    violationId: v.id,
+  'keyboard': (violation) => ({
+    violationId: violation.id,
     language: 'javascript',
     description: 'Make interactive element keyboard accessible',
-    snippet: `// Fix for: ${v.id} (${v.impact})
-// ${v.help}
-// Element: ${v.nodes[0]?.html || 'unknown'}
+    snippet: `// Fix for: ${violation.id} (${violation.impact})
+// ${violation.help}
+// Element: ${violation.nodes[0]?.html || 'unknown'}
 
 // Make element focusable and operable via keyboard
 
@@ -51,9 +51,9 @@ element.style.backgroundColor = '#1a1a1a'; // Dark background
 element.setAttribute('tabindex', '0');
 
 // 2. Handle keyboard activation
-element.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
+element.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
     element.click();
   }
 });
@@ -68,21 +68,21 @@ element.addEventListener('blur', () => {
 });`,
   }),
 
-  'aria-required-attr': (v) => ({
-    violationId: v.id,
+  'aria-required-attr': (violation) => ({
+    violationId: violation.id,
     language: 'javascript',
     description: 'Add required ARIA attribute for accessibility',
-    snippet: `// Fix for: ${v.id} (${v.impact})
-// ${v.help}
-// Element: ${v.nodes[0]?.html || 'unknown'}
+    snippet: `// Fix for: ${violation.id} (${violation.impact})
+// ${violation.help}
+// Element: ${violation.nodes[0]?.html || 'unknown'}
 
 // Add required ARIA attribute based on element role
 
 // Common required attributes:
-// - role="button" → aria-label or aria-labelledby
-// - role="dialog" → aria-label or aria-labelledby
-// - role="menuitem" → aria-label or text content
-// - role="tab" → aria-controls, aria-selected
+// - role="button" -> aria-label or aria-labelledby
+// - role="dialog" -> aria-label or aria-labelledby
+// - role="menuitem" -> aria-label or text content
+// - role="tab" -> aria-controls, aria-selected
 
 // Example for button without accessible name:
 element.setAttribute('aria-label', 'Descriptive button label');
@@ -91,21 +91,21 @@ element.setAttribute('aria-label', 'Descriptive button label');
 element.setAttribute('aria-labelledby', 'label-element-id');`,
   }),
 
-  'aria-valid-attr': (v) => ({
-    violationId: v.id,
+  'aria-valid-attr': (violation) => ({
+    violationId: violation.id,
     language: 'javascript',
     description: 'Fix invalid ARIA attribute',
-    snippet: `// Fix for: ${v.id} (${v.impact})
-// ${v.help}
-// Element: ${v.nodes[0]?.html || 'unknown'}
+    snippet: `// Fix for: ${violation.id} (${violation.impact})
+// ${violation.help}
+// Element: ${violation.nodes[0]?.html || 'unknown'}
 
 // Remove invalid ARIA attribute and add valid one
 
-// Common invalid → valid mappings:
-// aria-required → aria-required="true" (boolean string)
-// aria-selected → aria-selected="true" (boolean string)
-// aria-expanded → aria-expanded="false" (boolean string)
-// aria-hidden → aria-hidden="true" (boolean string)
+// Common invalid -> valid mappings:
+// aria-required -> aria-required="true" (boolean string)
+// aria-selected -> aria-selected="true" (boolean string)
+// aria-expanded -> aria-expanded="false" (boolean string)
+// aria-hidden -> aria-hidden="true" (boolean string)
 
 // Check https://www.w3.org/WAI/ARIA/apg/ for valid attributes per role
 
@@ -114,13 +114,13 @@ element.removeAttribute('aria-invalidattr');
 element.setAttribute('aria-expanded', 'false');`,
   }),
 
-  'label': (v) => ({
-    violationId: v.id,
+  'label': (violation) => ({
+    violationId: violation.id,
     language: 'html',
     description: 'Associate label with form control',
-    snippet: `<!-- Fix for: ${v.id} (${v.impact}) -->
-<!-- ${v.help} -->
-<!-- Element: ${v.nodes[0]?.html || 'unknown'} -->
+    snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+<!-- ${violation.help} -->
+<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
 
 <!-- Option 1: Wrap label around input (implicit association) -->
 <label>
@@ -140,13 +140,13 @@ element.setAttribute('aria-expanded', 'false');`,
 <input type="email" aria-labelledby="email-label" name="email">`,
   }),
 
-  'heading-order': (v) => ({
-    violationId: v.id,
+  'heading-order': (violation) => ({
+    violationId: violation.id,
     language: 'html',
     description: 'Fix heading hierarchy - no skipped levels',
-    snippet: `<!-- Fix for: ${v.id} (${v.impact}) -->
-<!-- ${v.help} -->
-<!-- Element: ${v.nodes[0]?.html || 'unknown'} -->
+    snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+<!-- ${violation.help} -->
+<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
 
 <!-- Correct heading hierarchy - never skip levels -->
 <h1>Main page title</h1>
@@ -161,13 +161,13 @@ element.setAttribute('aria-expanded', 'false');`,
 <!-- <h1>Title</h1><h3>Section</h3> -->`,
   }),
 
-  'image-alt': (v) => ({
-    violationId: v.id,
+  'image-alt': (violation) => ({
+    violationId: violation.id,
     language: 'html',
     description: 'Add alt text to images',
-    snippet: `<!-- Fix for: ${v.id} (${v.impact}) -->
-<!-- ${v.help} -->
-<!-- Element: ${v.nodes[0]?.html || 'unknown'} -->
+    snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+<!-- ${violation.help} -->
+<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
 
 <!-- Informative images: descriptive alt -->
 <img src="chart.png" alt="Bar chart showing 40% increase in Q3 sales">
@@ -182,13 +182,13 @@ element.setAttribute('aria-expanded', 'false');`,
 <div id="diagram-desc">Detailed description of the flowchart...</div>`,
   }),
 
-  'landmark-one-main': (v) => ({
-    violationId: v.id,
+  'landmark-one-main': (violation) => ({
+    violationId: violation.id,
     language: 'html',
     description: 'Ensure exactly one main landmark per page',
-    snippet: `<!-- Fix for: ${v.id} (${v.impact}) -->
-<!-- ${v.help} -->
-<!-- Element: ${v.nodes[0]?.html || 'unknown'} -->
+    snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+<!-- ${violation.help} -->
+<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
 
 <!-- Exactly one <main> per page -->
 <body>
@@ -203,13 +203,13 @@ element.setAttribute('aria-expanded', 'false');`,
 <!-- Remove extra main elements or convert to section/article/aside -->`,
   }),
 
-  'region': (v) => ({
-    violationId: v.id,
+  'region': (violation) => ({
+    violationId: violation.id,
     language: 'html',
     description: 'Add landmark region with accessible name',
-    snippet: `<!-- Fix for: ${v.id} (${v.impact}) -->
-<!-- ${v.help} -->
-<!-- Element: ${v.nodes[0]?.html || 'unknown'} -->
+    snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
+<!-- ${violation.help} -->
+<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
 
 <!-- Add role="region" with aria-label or aria-labelledby -->
 <div role="region" aria-label="Search results">
@@ -248,8 +248,16 @@ console.log('Fix needed for:', '${violation.id}');`,
 
 export function getAllFixTemplates(): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(FIX_TEMPLATES).map(([id, fn]) => [id, fn({
-      id, impact: 'minor', description: '', help: '', helpUrl: '', nodes: []
-    }).snippet])
+    Object.entries(FIX_TEMPLATES).map(([id, generator]) => [
+      id,
+      generator({
+        id,
+        impact: 'minor',
+        description: '',
+        help: '',
+        helpUrl: '',
+        nodes: [],
+      }).snippet,
+    ])
   );
 }

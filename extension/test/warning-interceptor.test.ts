@@ -209,9 +209,7 @@ describe('Warning Interceptor Unit Tests', () => {
     startWarningInterception();
 
     // Add 150 warnings
-    for (let i = 0; i < 150; i++) {
-      console.warn(`tatami-a11y: warning ${i}`);
-    }
+    Array.from({ length: 150 }, (_, index) => console.warn(`tatami-a11y: warning ${index}`));
 
     await new Promise(resolve => setTimeout(resolve, 10));
 

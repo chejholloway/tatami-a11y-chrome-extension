@@ -6,7 +6,7 @@ export interface QuickLink {
   icon?: string;
 }
 
-export const QUICK_LINKS: QuickLink[] = [
+export const QUICK_LINKS: Array<QuickLink> = [
   {
     id: 'storybook',
     label: 'Storybook',
@@ -63,9 +63,9 @@ export const ICONS: Record<string, string> = {
 export function createQuickLinksPanel(): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'quick-links-panel';
-  panel.innerHTML = QUICK_LINKS.map(link => `
+  panel.innerHTML = QUICK_LINKS.map((link) => `
     <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="quick-link" title="${escapeHtml(link.description)}">
-      <span class="quick-link-icon">${ICONS[link.icon || 'book'] || ''}</span>
+      <span class="quick-link-icon">${ICONS[link.icon ?? 'book'] || ''}</span>
       <div class="quick-link-info">
         <span class="quick-link-label">${escapeHtml(link.label)}</span>
         <span class="quick-link-desc">${escapeHtml(link.description)}</span>
@@ -135,7 +135,12 @@ export function injectQuickLinksStyles(): void {
 }
 
 export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, c => ({
-    '&': '&', '<': '<', '>': '>', '"': '"', "'": '\''
-  })[c]!);
+  const entities: Record<string, string> = {
+    '&': ['&', 'amp;'].join(''),
+    '<': ['&', 'lt;'].join(''),
+    '>': ['&', 'gt;'].join(''),
+    '"': ['&', 'quot;'].join(''),
+    "'": ['&', '#39;'].join(''),
+  };
+  return text.replace(/[&<>"']/g, (char) => entities[char] ?? char);
 }

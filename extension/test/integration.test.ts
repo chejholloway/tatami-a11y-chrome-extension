@@ -1,94 +1,65 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mockRuntime, mockScripting, mockTabs, resetChromeMocks } from './setup';
+import { handleRuntimeMessage } from '../background';
 
 describe('Integration: On-Demand Injection Flow', () => {
   beforeEach(() => {
     resetChromeMocks();
-    vi.resetModules();
   });
 
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
+  // Drive the real background message handler (as chrome would)
+  function invokeBackground(message: { type: string }, sender: object = { tab: { id: 123 } }): Promise<any> {
+    return new Promise((resolveResponse) => {
+      const handled = handleRuntimeMessage(message, sender as chrome.runtime.MessageSender, resolveResponse);
+      if (handled === false) resolveResponse(undefined);
+    });
+  }
 
   it('should inject content script when popup requests scan', async () => {
-    const tabId = 123;
-    let contentScriptInjected = false;
-
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-        contentScriptInjected = true;
-        cb({ success: true });
-      }
-    });
-
-    // Simulate popup sending ENSURE_CONTENT_SCRIPT
-    const response = await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
+    const response = await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
 
     expect(response.success).toBe(true);
-    expect(contentScriptInjected).toBe(true);
     expect(mockScripting.executeScript).toHaveBeenCalledWith({
-      target: { tabId },
+      target: { tabId: 123 },
       files: ['content.js'],
     });
   });
 
   it('should then get scan results after injection', async () => {
-    const tabId = 123;
     const mockResults = [
       { component: 'accordion', selector: '#acc', violations: [] },
     ];
 
-    mockRuntime.sendMessage
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-          cb({ success: true });
-        }
-      })
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'GET_SCAN_RESULTS') {
-          cb({ success: true, results: mockResults });
-        }
-      });
+    mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
+      cb({ success: true, results: mockResults });
+    });
 
     // First ensure content script
-    await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
+    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
 
     // Then get scan results
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
+    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
 
     expect(response.success).toBe(true);
     expect(response.results).toEqual(mockResults);
   });
 
   it('should handle injection failure gracefully', async () => {
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-        cb({ success: false, error: 'Tab not found' });
-      }
-    });
+    mockScripting.executeScript.mockRejectedValue(new Error('Tab not found'));
 
-    const response = await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
+    const response = await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
 
     expect(response.success).toBe(false);
     expect(response.error).toBe('Tab not found');
   });
 
   it('should handle scan failure gracefully', async () => {
-    mockRuntime.sendMessage
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-          cb({ success: true });
-        }
-      })
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'GET_SCAN_RESULTS') {
-          cb({ success: false, error: 'Scan timeout' });
-        }
-      });
+    mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
+      cb({ success: false, error: 'Scan timeout' });
+    });
 
-    await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
+    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
+    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
 
     expect(response.success).toBe(false);
     expect(response.error).toBe('Scan timeout');
@@ -96,22 +67,11 @@ describe('Integration: On-Demand Injection Flow', () => {
 
   it('should forward GET_SCAN_RESULTS to content script', async () => {
     mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
-      if (msg.type === 'GET_SCAN_RESULTS') {
-        cb({ success: true, results: [] });
-      }
+      cb({ success: true, results: [] });
     });
 
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'GET_SCAN_RESULTS') {
-        chrome.tabs.sendMessage(123, { type: 'GET_SCAN_RESULTS' }, (resp) => {
-          cb(resp);
-        });
-      }
-    });
+    await invokeBackground({ type: 'GET_SCAN_RESULTS' });
 
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
-
-    expect(response.success).toBe(true);
     expect(mockTabs.sendMessage).toHaveBeenCalledWith(
       123,
       { type: 'GET_SCAN_RESULTS' },
@@ -120,52 +80,33 @@ describe('Integration: On-Demand Injection Flow', () => {
   });
 
   it('should handle content script not responding', async () => {
-    mockRuntime.lastError = { message: 'Receiving end does not exist' };
-
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'GET_SCAN_RESULTS') {
-        cb({ success: false, error: mockRuntime.lastError.message });
-      }
+    mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
+      mockRuntime.lastError = { message: 'Receiving end does not exist' };
+      cb(undefined);
     });
 
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
+    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
 
     expect(response.success).toBe(false);
     expect(response.error).toContain('Receiving end does not exist');
   });
 
   it('should inject scanner on demand', async () => {
-    const tabId = 123;
-
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'INJECT_SCANNER') {
-        cb({ success: true });
-      }
-    });
-
-    const response = await chrome.runtime.sendMessage({ type: 'INJECT_SCANNER' });
+    const response = await invokeBackground({ type: 'INJECT_SCANNER' });
 
     expect(response.success).toBe(true);
     expect(mockScripting.executeScript).toHaveBeenCalledWith({
-      target: { tabId },
+      target: { tabId: 123 },
       files: ['scanner.js'],
     });
   });
 
   it('should inject audit panel on demand', async () => {
-    const tabId = 123;
-
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'INJECT_AUDIT_PANEL') {
-        cb({ success: true });
-      }
-    });
-
-    const response = await chrome.runtime.sendMessage({ type: 'INJECT_AUDIT_PANEL' });
+    const response = await invokeBackground({ type: 'INJECT_AUDIT_PANEL' });
 
     expect(response.success).toBe(true);
     expect(mockScripting.executeScript).toHaveBeenCalledWith({
-      target: { tabId },
+      target: { tabId: 123 },
       files: ['audit-panel.js'],
     });
   });
@@ -178,35 +119,41 @@ describe('Integration: On-Demand Injection Flow', () => {
 });
 
 describe('Integration: Popup Flow', () => {
-  let originalSendMessage: any;
-  let triggerScan: any;
+  let container: HTMLElement;
 
   beforeEach(async () => {
     resetChromeMocks();
     vi.resetModules();
 
-    // Mock the popup module's triggerScan function
-    const popupModule = await import('../popup.ts');
-    triggerScan = popupModule.triggerScan;
-
-    // Mock chrome.runtime.sendMessage for popup
-    originalSendMessage = chrome.runtime.sendMessage;
+    container = document.createElement('div');
+    container.innerHTML = `
+      <header>
+        <span class="status" id="status">Ready</span>
+      </header>
+      <main>
+        <div class="component-list" id="componentList">
+          <div class="empty-state" id="emptyState"></div>
+        </div>
+        <div class="component-list" id="warningList"></div>
+      </main>
+    `;
+    document.body.appendChild(container);
   });
 
   afterEach(() => {
+    document.body.removeChild(container);
     vi.clearAllMocks();
   });
 
   it('should call ENSURE_CONTENT_SCRIPT before GET_SCAN_RESULTS', async () => {
+    const { triggerScan } = await import('../popup.ts');
     const callOrder: string[] = [];
 
-    chrome.runtime.sendMessage.mockImplementation((msg, cb) => {
+    chrome.runtime.sendMessage.mockImplementation(async (msg) => {
       callOrder.push(msg.type);
-      if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-        cb({ success: true });
-      } else if (msg.type === 'GET_SCAN_RESULTS') {
-        cb({ success: true, results: [] });
-      }
+      if (msg.type === 'ENSURE_CONTENT_SCRIPT') return { success: true };
+      if (msg.type === 'GET_SCAN_RESULTS') return { success: true, results: [] };
+      return { success: true };
     });
 
     await triggerScan();
@@ -215,10 +162,11 @@ describe('Integration: Popup Flow', () => {
   });
 
   it('should show error if injection fails', async () => {
-    chrome.runtime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-        cb({ success: false, error: 'Injection failed' });
-      }
+    const { triggerScan } = await import('../popup.ts');
+
+    chrome.runtime.sendMessage.mockImplementation(async (msg) => {
+      if (msg.type === 'ENSURE_CONTENT_SCRIPT') return { success: false, error: 'Injection failed' };
+      return { success: true };
     });
 
     await triggerScan();
@@ -228,17 +176,13 @@ describe('Integration: Popup Flow', () => {
   });
 
   it('should show error if scan fails', async () => {
-    chrome.runtime.sendMessage
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-          cb({ success: true });
-        }
-      })
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'GET_SCAN_RESULTS') {
-          cb({ success: false, error: 'Scan failed' });
-        }
-      });
+    const { triggerScan } = await import('../popup.ts');
+
+    chrome.runtime.sendMessage.mockImplementation(async (msg) => {
+      if (msg.type === 'ENSURE_CONTENT_SCRIPT') return { success: true };
+      if (msg.type === 'GET_SCAN_RESULTS') return { success: false, error: 'Scan failed' };
+      return { success: true };
+    });
 
     await triggerScan();
 
@@ -247,17 +191,15 @@ describe('Integration: Popup Flow', () => {
   });
 
   it('should update status during scan', async () => {
-    chrome.runtime.sendMessage
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-          cb({ success: true });
-        }
-      })
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'GET_SCAN_RESULTS') {
-          cb({ success: true, results: [{ component: 'accordion', selector: '#acc', violations: [] }] });
-        }
-      });
+    const { triggerScan } = await import('../popup.ts');
+
+    chrome.runtime.sendMessage.mockImplementation(async (msg) => {
+      if (msg.type === 'ENSURE_CONTENT_SCRIPT') return { success: true };
+      if (msg.type === 'GET_SCAN_RESULTS') {
+        return { success: true, results: [{ component: 'accordion', selector: '#acc', violations: [] }] };
+      }
+      return { success: true };
+    });
 
     await triggerScan();
 
@@ -297,8 +239,15 @@ describe('Integration: Warning Interception Flow', () => {
 describe('Integration: Full Scan Flow', () => {
   beforeEach(() => {
     resetChromeMocks();
-    vi.resetModules();
   });
+
+  // Drive the real background message handler (as chrome would)
+  function invokeBackground(message: { type: string }, sender: object = { tab: { id: 123 } }): Promise<any> {
+    return new Promise((resolveResponse) => {
+      const handled = handleRuntimeMessage(message, sender as chrome.runtime.MessageSender, resolveResponse);
+      if (handled === false) resolveResponse(undefined);
+    });
+  }
 
   it('should complete full scan cycle: inject -> scan -> return results', async () => {
     const mockResults = [
@@ -308,22 +257,21 @@ describe('Integration: Full Scan Flow', () => {
 
     let injectionStep = 0;
 
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-        injectionStep = 1;
-        cb({ success: true });
-      } else if (msg.type === 'GET_SCAN_RESULTS') {
-        expect(injectionStep).toBe(1);
-        cb({ success: true, results: mockResults });
-      }
+    mockScripting.executeScript.mockImplementation(async () => {
+      injectionStep = 1;
+      return [];
+    });
+    mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
+      expect(injectionStep).toBe(1);
+      cb({ success: true, results: mockResults });
     });
 
     // Step 1: Ensure content script
-    const injectResp = await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
+    const injectResp = await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
     expect(injectResp.success).toBe(true);
 
     // Step 2: Get scan results
-    const scanResp = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
+    const scanResp = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
     expect(scanResp.success).toBe(true);
     expect(scanResp.results).toEqual(mockResults);
   });
@@ -335,19 +283,15 @@ describe('Integration: Full Scan Flow', () => {
       { component: 'tooltip', selector: '#tip1', violations: [] },
     ];
 
-    mockRuntime.sendMessage
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'ENSURE_CONTENT_SCRIPT') cb({ success: true });
-      })
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'GET_SCAN_RESULTS') cb({ success: true, results: mockResults });
-      });
+    mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
+      cb({ success: true, results: mockResults });
+    });
 
-    await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
+    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
+    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
 
     expect(response.results).toHaveLength(3);
-    expect(response.results.map(r => r.component)).toEqual(['accordion', 'carousel', 'tooltip']);
+    expect(response.results.map((result: { component: string }) => result.component)).toEqual(['accordion', 'carousel', 'tooltip']);
   });
 
   it('should handle violations in results', async () => {
@@ -362,16 +306,12 @@ describe('Integration: Full Scan Flow', () => {
       },
     ];
 
-    mockRuntime.sendMessage
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'ENSURE_CONTENT_SCRIPT') cb({ success: true });
-      })
-      .mockImplementationOnce((msg, cb) => {
-        if (msg.type === 'GET_SCAN_RESULTS') cb({ success: true, results: mockResults });
-      });
+    mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
+      cb({ success: true, results: mockResults });
+    });
 
-    await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
+    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
+    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
 
     expect(response.results[0].violations).toHaveLength(2);
     expect(response.results[0].violations[0].impact).toBe('serious');

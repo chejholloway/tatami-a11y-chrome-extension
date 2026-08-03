@@ -1,11 +1,20 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { mockRuntime, mockScripting, mockTabs, resetChromeMocks } from './setup';
+import { mockRuntime, mockScripting, mockTabs, mockAction, resetChromeMocks } from './setup';
+import { handleRuntimeMessage } from '../background';
 
 // Load manifest
 const manifestPath = resolve(__dirname, '../manifest.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+
+// Drive the real background message handler (as chrome would)
+function invokeBackground(message: { type: string }, sender: object = { tab: { id: 123 } }): Promise<unknown> {
+  return new Promise((resolveResponse) => {
+    const handled = handleRuntimeMessage(message, sender as chrome.runtime.MessageSender, resolveResponse);
+    if (handled === false) resolveResponse(undefined);
+  });
+}
 
 describe('Manifest Validation', () => {
   beforeEach(() => {
@@ -150,72 +159,41 @@ describe('On-demand injection flow - tripwire test', () => {
   });
 
   it('should inject content script only when popup requests it', async () => {
-    // Simulate popup sending ENSURE_CONTENT_SCRIPT
-    const tabId = 123;
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-        cb({ success: true });
-      }
-    });
+    const response = await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
 
-    const response = await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
-    expect(response.success).toBe(true);
+    expect(response).toEqual({ success: true });
     expect(mockScripting.executeScript).toHaveBeenCalledWith({
-      target: { tabId },
+      target: { tabId: 123 },
       files: ['content.js'],
     });
   });
 
   it('should inject scanner only when explicitly requested', async () => {
-    const tabId = 123;
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'INJECT_SCANNER') {
-        cb({ success: true });
-      }
-    });
+    const response = await invokeBackground({ type: 'INJECT_SCANNER' });
 
-    const response = await chrome.runtime.sendMessage({ type: 'INJECT_SCANNER' });
-    expect(response.success).toBe(true);
+    expect(response).toEqual({ success: true });
     expect(mockScripting.executeScript).toHaveBeenCalledWith({
-      target: { tabId },
+      target: { tabId: 123 },
       files: ['scanner.js'],
     });
   });
 
   it('should inject audit panel only when explicitly requested', async () => {
-    const tabId = 123;
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'INJECT_AUDIT_PANEL') {
-        cb({ success: true });
-      }
-    });
+    const response = await invokeBackground({ type: 'INJECT_AUDIT_PANEL' });
 
-    const response = await chrome.runtime.sendMessage({ type: 'INJECT_AUDIT_PANEL' });
-    expect(response.success).toBe(true);
+    expect(response).toEqual({ success: true });
     expect(mockScripting.executeScript).toHaveBeenCalledWith({
-      target: { tabId },
+      target: { tabId: 123 },
       files: ['audit-panel.js'],
     });
   });
 
   it('should not inject duplicate scripts on repeated clicks', async () => {
-    const tabId = 123;
-    let injectCount = 0;
+    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
+    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
+    await invokeBackground({ type: 'ENSURE_CONTENT_SCRIPT' });
 
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'ENSURE_CONTENT_SCRIPT') {
-        injectCount++;
-        cb({ success: true });
-      }
-    });
-
-    // Simulate multiple rapid requests
-    await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
-    await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
-    await chrome.runtime.sendMessage({ type: 'ENSURE_CONTENT_SCRIPT' });
-
-    // Each call should trigger executeScript
-    expect(injectCount).toBe(3);
+    // Each request triggers executeScript
     expect(mockScripting.executeScript).toHaveBeenCalledTimes(3);
   });
 });
@@ -230,59 +208,36 @@ describe('Message passing contract', () => {
       { component: 'accordion', selector: '#accordion', violations: [] },
     ];
 
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'GET_SCAN_RESULTS') {
-        cb({ success: true, results: mockResults });
-      }
+    mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
+      cb({ success: true, results: mockResults });
     });
 
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
-    expect(response.success).toBe(true);
-    expect(response.results).toEqual(mockResults);
+    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
+
+    expect(response).toEqual({ success: true, results: mockResults });
   });
 
   it('should handle missing tab ID gracefully', async () => {
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'GET_SCAN_RESULTS') {
-        cb({ success: false, error: 'No tab ID' });
-      }
-    });
+    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' }, {});
 
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
-    expect(response.success).toBe(false);
-    expect(response.error).toBe('No tab ID');
+    expect(response).toEqual({ success: false, error: 'No tab ID' });
   });
 
   it('should handle malformed messages gracefully', async () => {
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (!msg || !msg.type) {
-        cb({ success: false, error: 'Invalid message format' });
-      }
-    });
+    const sendResponse = vi.fn();
+    const handled = handleRuntimeMessage({} as any, { tab: { id: 1 } } as chrome.runtime.MessageSender, sendResponse);
 
-    const response = await chrome.runtime.sendMessage({} as any);
-    expect(response.success).toBe(false);
-    expect(response.error).toBeDefined();
+    expect(handled).toBe(false);
+    expect(sendResponse).not.toHaveBeenCalled();
   });
 
   it('should forward GET_SCAN_RESULTS to content script', async () => {
     mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
-      if (msg.type === 'GET_SCAN_RESULTS') {
-        cb({ success: true, results: [] });
-      }
+      cb({ success: true, results: [] });
     });
 
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'GET_SCAN_RESULTS') {
-        // Background forwards to content script
-        chrome.tabs.sendMessage(123, { type: 'GET_SCAN_RESULTS' }, (resp) => {
-          cb(resp);
-        });
-      }
-    });
+    await invokeBackground({ type: 'GET_SCAN_RESULTS' });
 
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
-    expect(response.success).toBe(true);
     expect(mockTabs.sendMessage).toHaveBeenCalledWith(
       123,
       { type: 'GET_SCAN_RESULTS' },
@@ -291,20 +246,13 @@ describe('Message passing contract', () => {
   });
 
   it('should handle content script not responding', async () => {
-    mockRuntime.lastError = { message: 'Could not establish connection. Receiving end does not exist.' };
-
-    mockRuntime.sendMessage.mockImplementation((msg, cb) => {
-      if (msg.type === 'GET_SCAN_RESULTS') {
-        const errorResponse = { success: false, error: mockRuntime.lastError.message };
-        if (cb && typeof cb === 'function') {
-          Promise.resolve().then(() => cb(errorResponse));
-        }
-        return Promise.resolve(errorResponse);
-      }
+    mockTabs.sendMessage.mockImplementation((tabId, msg, cb) => {
+      mockRuntime.lastError = { message: 'Receiving end does not exist' };
+      cb(undefined);
     });
 
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SCAN_RESULTS' });
-    expect(response.success).toBe(false);
-    expect(response.error).toContain('Could not establish connection');
+    const response = await invokeBackground({ type: 'GET_SCAN_RESULTS' });
+
+    expect(response).toEqual({ success: false, error: 'Receiving end does not exist' });
   });
 });

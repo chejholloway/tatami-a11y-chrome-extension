@@ -343,8 +343,11 @@ describe('Audit Panel Unit Tests', () => {
 
     panel.setResults(results);
 
-    const desc = container.querySelector('.audit-violation-title')?.textContent;
-    expect(desc).not.toContain('<script>');
-    expect(desc).toContain('<script>');
+    const titleEl = container.querySelector('.audit-violation-title');
+    // HTML escaping must prevent a live <script> element from being created
+    expect(titleEl?.querySelector('script')).toBeNull();
+    // The escaped text is preserved as raw text content
+    expect(titleEl?.textContent).toContain('<script>alert(1)</script>');
+    expect(container.querySelector('.audit-violation-help script')).toBeNull();
   });
 });

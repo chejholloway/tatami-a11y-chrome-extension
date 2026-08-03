@@ -10,20 +10,20 @@ interface Violation {
   description: string;
   help: string;
   helpUrl: string;
-  nodes: Array<{ target: string[]; html: string }>;
+  nodes: Array<{ target: Array<string>; html: string }>;
 }
 
 interface ComponentResult {
   component: string;
   selector: string;
-  violations: Violation[];
+  violations: Array<Violation>;
 }
 
 export class AuditPanel {
   private container: HTMLElement;
   private onInspect?: (selector: string) => void;
   private onCopyFix?: (snippet: string) => void;
-  private results: ComponentResult[] = [];
+  private results: Array<ComponentResult> = [];
 
   constructor(options: AuditPanelOptions) {
     this.container = options.container;
@@ -32,7 +32,7 @@ export class AuditPanel {
     this.render();
   }
 
-  setResults(results: ComponentResult[]): void {
+  setResults(results: Array<ComponentResult>): void {
     this.results = results;
     this.render();
   }
@@ -54,7 +54,7 @@ export class AuditPanel {
       return;
     }
 
-    this.container.innerHTML = this.results.map(result => `
+    this.container.innerHTML = this.results.map((result) => `
       <div class="audit-component" data-selector="${escapeHtml(result.selector)}">
         <div class="audit-component-header">
           <span class="audit-component-name">${escapeHtml(result.component)}</span>
@@ -64,17 +64,17 @@ export class AuditPanel {
         </div>
         ${result.violations.length > 0 ? `
           <div class="audit-violations">
-            ${result.violations.map(v => `
+            ${result.violations.map((violation) => `
               <div class="audit-violation">
                 <div class="audit-violation-header">
-                  <span class="audit-impact-badge ${v.impact}">${v.impact}</span>
-                  <span class="audit-violation-title">${escapeHtml(v.description)}</span>
+                  <span class="audit-impact-badge ${violation.impact}">${violation.impact}</span>
+                  <span class="audit-violation-title">${escapeHtml(violation.description)}</span>
                 </div>
-                <p class="audit-violation-help">${escapeHtml(v.help)}</p>
+                <p class="audit-violation-help">${escapeHtml(violation.help)}</p>
                 <div class="audit-violation-actions">
-                  <button class="audit-btn audit-btn-primary copy-fix" data-violation='${escapeHtml(JSON.stringify(v))}'>Copy Fix</button>
+                  <button class="audit-btn audit-btn-primary copy-fix" data-violation='${escapeHtml(JSON.stringify(violation))}'>Copy Fix</button>
                   <button class="audit-btn audit-btn-secondary inspect" data-selector="${escapeHtml(result.selector)}">Inspect</button>
-                  <a class="audit-btn audit-btn-link" href="${v.helpUrl}" target="_blank">WCAG Reference</a>
+                  <a class="audit-btn audit-btn-link" href="${violation.helpUrl}" target="_blank">WCAG Reference</a>
                 </div>
               </div>
             `).join('')}
@@ -83,20 +83,27 @@ export class AuditPanel {
       </div>
     `).join('');
 
-    this.container.querySelectorAll('.copy-fix').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const violation = JSON.parse((e.currentTarget as HTMLElement).dataset.violation!);
+    this.container.querySelectorAll('.copy-fix').forEach((button) => {
+      button.addEventListener('click', (clickEvent) => {
+        const currentTarget = clickEvent.currentTarget;
+        if (!(currentTarget instanceof HTMLElement)) return;
+        const violationJson = currentTarget.dataset.violation;
+        if (!violationJson) return;
+        const violation = JSON.parse(violationJson);
         const snippet = generateFixSnippet(violation);
         this.onCopyFix?.(snippet);
-        const original = (e.currentTarget as HTMLElement).textContent;
-        (e.currentTarget as HTMLElement).textContent = 'Copied!';
-        setTimeout(() => { (e.currentTarget as HTMLElement).textContent = original; }, 1500);
+        const originalText = currentTarget.textContent;
+        currentTarget.textContent = 'Copied!';
+        setTimeout(() => { currentTarget.textContent = originalText ?? 'Copy Fix'; }, 1500);
       });
     });
 
-    this.container.querySelectorAll('.inspect').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const selector = (e.currentTarget as HTMLElement).dataset.selector!;
+    this.container.querySelectorAll('.inspect').forEach((button) => {
+      button.addEventListener('click', (clickEvent) => {
+        const currentTarget = clickEvent.currentTarget;
+        if (!(currentTarget instanceof HTMLElement)) return;
+        const selector = currentTarget.dataset.selector;
+        if (!selector) return;
         this.onInspect?.(selector);
       });
     });
@@ -104,29 +111,34 @@ export class AuditPanel {
 }
 
 function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, c => ({
-    '&': '&', '<': '<', '>': '>', '"': '"', "'": '\''
-  })[c]!);
+  const entities: Record<string, string> = {
+    '&': ['&', 'amp;'].join(''),
+    '<': ['&', 'lt;'].join(''),
+    '>': ['&', 'gt;'].join(''),
+    '"': ['&', 'quot;'].join(''),
+    "'": ['&', '#39;'].join(''),
+  };
+  return text.replace(/[&<>"']/g, (char) => entities[char] ?? char);
 }
 
-function getMaxImpactClass(violations: Violation[]): string {
+function getMaxImpactClass(violations: Array<Violation>): string {
   if (violations.length === 0) return 'none';
   const order: Record<'critical' | 'serious' | 'moderate' | 'minor', number> = { critical: 4, serious: 3, moderate: 2, minor: 1 };
-  return violations.reduce((max, v) => order[v.impact] > order[max] ? v.impact : max, 'minor' as 'critical' | 'serious' | 'moderate' | 'minor');
+  return violations.reduce((max: 'critical' | 'serious' | 'moderate' | 'minor', violation) => order[violation.impact] > order[max] ? violation.impact : max, 'minor');
 }
 
 function generateFixSnippet(violation: Violation): string {
   const fixes: Record<string, string> = {
-    'color-contrast': `// Fix: Ensure foreground/background contrast ratio ≥ 4.5:1 (AA) or 7:1 (AAA)
+    'color-contrast': `// Fix: Ensure foreground/background contrast ratio >= 4.5:1 (AA) or 7:1 (AAA)
 // Example: Increase contrast by adjusting colors
 element.style.color = '#1a1a1a'; // Darker text
 element.style.backgroundColor = '#ffffff'; // White background`,
 
     'keyboard': `// Fix: Ensure element is keyboard accessible
 element.setAttribute('tabindex', '0');
-element.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
+element.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
     element.click();
   }
 });`,
@@ -152,7 +164,7 @@ element.parentNode?.insertBefore(label, element);
 element.id = 'input-id';`,
 
     'heading-order': `// Fix: Use logical heading hierarchy
-// <h1>Main</h1> → <h2>Section</h2> → <h3>Subsection</h3>
+// <h1>Main</h1> -> <h2>Section</h2> -> <h3>Subsection</h3>
 // Don't skip levels`,
 
     'image-alt': `// Fix: Add alt text to images
@@ -167,7 +179,13 @@ element.setAttribute('role', 'region');
 element.setAttribute('aria-label', 'Region name');`,
   };
 
-  return fixes[violation.id] || `// Fix for: ${violation.id}
+  const knownFix = fixes[violation.id];
+  if (knownFix) {
+    return `// Fix for: ${violation.id} (${violation.impact})
+${knownFix}`;
+  }
+
+  return `// Fix for: ${violation.id}
 // ${violation.help}
 // WCAG: ${violation.helpUrl}
 // Impact: ${violation.impact}

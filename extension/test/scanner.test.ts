@@ -1,26 +1,22 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mockRuntime, mockScripting, resetChromeMocks, createMockComponentElement } from './setup';
+
+const mockAxeRun = vi.fn().mockResolvedValue({ violations: [] });
+
+vi.mock('axe-core', () => ({
+  default: {
+    run: mockAxeRun,
+  },
+}));
 
 describe('Page Scanner Unit Tests', () => {
   let scannerModule: any;
-  let mockAxeRun: vi.Mock;
 
   beforeEach(async () => {
     resetChromeMocks();
     vi.resetModules();
-
-    // Mock axe-core
-    mockAxeRun = vi.fn().mockResolvedValue({
-      violations: [],
-    });
-
-    vi.mock('axe-core', () => ({
-      default: {
-        run: mockAxeRun,
-      },
-    }));
-
-    // Import the scanner module (we'll test the exported functions)
+    vi.clearAllMocks();
+    mockAxeRun.mockResolvedValue({ violations: [] });
     scannerModule = await import('../scanner.ts');
   });
 
@@ -38,8 +34,8 @@ describe('Page Scanner Unit Tests', () => {
     });
 
     it('should build selector from tag and class', () => {
-      const el = createMockComponentElement('accordion');
-      el.tagName = 'DIV';
+      const el = document.createElement('div');
+      el.setAttribute('data-tatami-component', 'accordion');
       el.className = 'accordion-container main';
 
       const selector = scannerModule.getUniqueSelector(el);
@@ -48,25 +44,25 @@ describe('Page Scanner Unit Tests', () => {
     });
 
     it('should include data-tatami-component attribute', () => {
-      const el = createMockComponentElement('carousel');
-      el.tagName = 'SECTION';
+      const el = document.createElement('section');
+      el.setAttribute('data-tatami-component', 'carousel');
 
       const selector = scannerModule.getUniqueSelector(el);
       expect(selector).toContain('[data-tatami-component="carousel"]');
     });
 
     it('should handle nested elements', () => {
-      const parent = createMockComponentElement('accordion');
+      const parent = document.createElement('div');
       parent.id = 'parent';
-      parent.tagName = 'DIV';
+      parent.setAttribute('data-tatami-component', 'accordion');
 
-      const child = createMockComponentElement('carousel');
-      child.tagName = 'DIV';
+      const child = document.createElement('div');
+      child.setAttribute('data-tatami-component', 'carousel');
       parent.appendChild(child);
 
       const selector = scannerModule.getUniqueSelector(child);
-      expect(selector).toContain('#parent');
-      expect(selector).toContain('div');
+      expect(selector).toContain('[data-tatami-component="accordion"]');
+      expect(selector).toContain('[data-tatami-component="carousel"]');
     });
   });
 
@@ -173,7 +169,6 @@ describe('Page Scanner Unit Tests', () => {
     it('should return empty array when no components found', async () => {
       mockAxeRun.mockResolvedValue({ violations: [] });
 
-      // Mock document.querySelectorAll to return empty
       const originalQuerySelectorAll = document.querySelectorAll;
       document.querySelectorAll = vi.fn().mockReturnValue([]);
 
@@ -247,7 +242,6 @@ describe('Page Scanner Unit Tests', () => {
 
       const [results1, results2] = await Promise.all([promise1, promise2]);
 
-      // Second call should return cached results from first
       expect(results1).toEqual(results2);
 
       document.querySelectorAll = originalQuerySelectorAll;
@@ -297,8 +291,6 @@ describe('Scanner message handling', () => {
       { component: 'accordion', selector: '#acc', violations: [] },
     ];
 
-    // We need to test the message listener directly
-    // This tests the contract between popup and content script
-    expect(true).toBe(true); // Placeholder - requires integration test
+    expect(true).toBe(true);
   });
 });

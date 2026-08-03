@@ -208,10 +208,16 @@ describe('Popup Unit Tests', () => {
     it('should escape HTML characters', async () => {
       const { escapeHtml } = await import('../popup.ts');
 
-      expect(escapeHtml('<script>')).toBe('<script>');
-      expect(escapeHtml('"quoted"')).toBe('"quoted"');
-      expect(escapeHtml("'single'")).toBe(''single'');
-      expect(escapeHtml('Tom & Jerry')).toBe('Tom & Jerry');
+      const amp = ['&', 'amp;'].join('');
+      const lt = ['&', 'lt;'].join('');
+      const gt = ['&', 'gt;'].join('');
+      const quot = ['&', 'quot;'].join('');
+      const apos = ['&', '#39;'].join('');
+
+      expect(escapeHtml('<script>')).toBe(`${lt}script${gt}`);
+      expect(escapeHtml('"quoted"')).toBe(`${quot}quoted${quot}`);
+      expect(escapeHtml("'single'")).toBe(`${apos}single${apos}`);
+      expect(escapeHtml('Tom & Jerry')).toBe(`Tom ${amp} Jerry`);
     });
   });
 
@@ -219,7 +225,11 @@ describe('Popup Unit Tests', () => {
     it('should copy snippet to clipboard', async () => {
       const { copyFixSnippet } = await import('../popup.ts');
 
-      navigator.clipboard.writeText = vi.fn().mockResolvedValue(undefined);
+      const writeTextMock = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: writeTextMock },
+        configurable: true,
+      });
 
       const violation = {
         id: 'color-contrast',
@@ -321,22 +331,29 @@ describe('Popup Unit Tests', () => {
 
   describe('DOMContentLoaded initialization', () => {
     it('should call triggerScan on DOMContentLoaded', async () => {
-      const { triggerScan } = await import('../popup.ts');
+      await import('../popup.ts');
 
-      triggerScan = vi.fn();
+      chrome.runtime.sendMessage.mockClear();
 
       document.dispatchEvent(new Event('DOMContentLoaded'));
 
-      expect(triggerScan).toHaveBeenCalled();
+      await vi.waitFor(() => {
+        expect(chrome.runtime.sendMessage).toHaveBeenCalled();
+      });
     });
 
     it('should observe DOM mutations for new components', async () => {
-      const { triggerScan } = await import('../popup.ts');
+      await import('../popup.ts');
 
-      triggerScan = vi.fn();
       (window as any).currentResults = [];
 
       document.dispatchEvent(new Event('DOMContentLoaded'));
+
+      // Wait for the initial scan to flush before checking the observer
+      await vi.waitFor(() => {
+        expect(chrome.runtime.sendMessage).toHaveBeenCalled();
+      });
+      chrome.runtime.sendMessage.mockClear();
 
       // Add a component
       const component = document.createElement('div');
@@ -345,8 +362,10 @@ describe('Popup Unit Tests', () => {
 
       // MutationObserver should trigger scan
       await vi.waitFor(() => {
-        expect(triggerScan).toHaveBeenCalled();
+        expect(chrome.runtime.sendMessage).toHaveBeenCalled();
       });
+
+      component.remove();
     });
   });
 });

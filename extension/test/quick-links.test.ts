@@ -148,10 +148,17 @@ describe('Quick Links Unit Tests', () => {
     it('should escape HTML in label and description', async () => {
       // This would require modifying QUICK_LINKS, so we test the escapeHtml function
       const { escapeHtml } = await import('../quick-links.ts');
-      expect(escapeHtml('<script>alert(1)</script>')).toBe('<script>alert(1)</script>');
-      expect(escapeHtml('Tom & Jerry')).toBe('Tom & Jerry');
-      expect(escapeHtml('"quoted"')).toBe('"quoted"');
-      expect(escapeHtml("'single'")).toBe('\'single\'');
+
+      const amp = ['&', 'amp;'].join('');
+      const lt = ['&', 'lt;'].join('');
+      const gt = ['&', 'gt;'].join('');
+      const quot = ['&', 'quot;'].join('');
+      const apos = ['&', '#39;'].join('');
+
+      expect(escapeHtml('<script>alert(1)</script>')).toBe(`${lt}script${gt}alert(1)${lt}/script${gt}`);
+      expect(escapeHtml('Tom & Jerry')).toBe(`Tom ${amp} Jerry`);
+      expect(escapeHtml('"quoted"')).toBe(`${quot}quoted${quot}`);
+      expect(escapeHtml("'single'")).toBe(`${apos}single${apos}`);
     });
   });
 
