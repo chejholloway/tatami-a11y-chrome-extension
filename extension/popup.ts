@@ -1,3 +1,5 @@
+import { announce, checkReducedMotion, onReducedMotionChange } from "tatami-a11y";
+
 interface ScanResult {
   component: string;
   selector: string;
@@ -63,6 +65,9 @@ export async function triggerScan(): Promise<void> {
       window.currentResults = response.results;
       renderComponents();
       setStatus(`Found ${window.currentResults.length} component(s)`, "ready");
+      announce(
+        `Scan complete. Found ${window.currentResults.length} component${window.currentResults.length !== 1 ? "s" : ""}`,
+      );
     } else {
       throw new Error(response.error || "Scan failed");
     }
@@ -393,6 +398,24 @@ export function inspectElement(selector: string): void {
   window.close();
 }
 
+function setupReducedMotion(): void {
+  const body = document.body;
+
+  // Initial check
+  if (checkReducedMotion()) {
+    body.classList.add("popup-reduced-motion");
+  }
+
+  // Listen for changes
+  onReducedMotionChange((prefersReduced) => {
+    if (prefersReduced) {
+      body.classList.add("popup-reduced-motion");
+    } else {
+      body.classList.remove("popup-reduced-motion");
+    }
+  });
+}
+
 chrome.runtime.onMessage.addListener((message) => {
   if (message.type === "WARNING_INTERCEPTED") {
     window.currentWarnings = [message.warning, ...window.currentWarnings].slice(0, 50);
@@ -401,6 +424,7 @@ chrome.runtime.onMessage.addListener((message) => {
 });
 
 document.addEventListener("DOMContentLoaded", () => {
+  setupReducedMotion();
   triggerScan();
 
   const observer = new MutationObserver(() => {

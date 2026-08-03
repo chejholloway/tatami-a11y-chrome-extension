@@ -87,14 +87,16 @@
     .violation-help { color: #666; margin-top: 2px; }
     .violation-actions { margin-top: 6px; display: flex; gap: 6px; }
     .btn {
-      font-size: 10px; padding: 4px 8px; border-radius: 3px;
+      font-size: 11px; padding: 6px 10px; border-radius: 4px;
       border: none; cursor: pointer; font-weight: 500;
       transition: opacity 0.15s;
+      min-height: 24px; min-width: 24px;
     }
     .btn:hover { opacity: 0.9; }
+    .btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     .btn-primary { background: #2563eb; color: white; }
     .btn-secondary { background: #e5e7eb; color: #374151; }
-    .btn-ghost { background: transparent; color: #2563eb; padding: 2px 6px; }
+    .btn-ghost { background: transparent; color: #2563eb; padding: 4px 8px; }
 
     .empty-state {
       text-align: center; padding: 32px 16px; color: #999; font-size: 12px;
@@ -108,25 +110,33 @@
     }
     .link-btn {
       font-size: 11px; color: #2563eb; text-decoration: none;
-      padding: 6px 10px; border: 1px solid #dbeafe;
+      padding: 8px 12px; border: 1px solid #dbeafe;
       border-radius: 4px; background: #eff6ff;
       transition: background 0.15s;
+      min-height: 24px; min-width: 24px;
     }
     .link-btn:hover { background: #dbeafe; }
+    .link-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    
+    /* Reduced motion support */
+    .popup-reduced-motion .btn,
+    .popup-reduced-motion .link-btn {
+      transition: none !important;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="logo">TA</div>
+  <header role="banner">
+    <div class="logo" aria-hidden="true">TA</div>
     <h1>tatami-a11y Audit</h1>
     <span class="status" id="status">Ready</span>
   </header>
-  <main>
+  <main role="main">
     <div class="section">
       <div class="section-title">Components Found</div>
-      <div class="component-list" id="componentList">
+      <div class="component-list" id="componentList" role="region" aria-label="Scan results">
         <div class="empty-state" id="emptyState">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
           </svg>
           <div>No tatami-a11y components detected</div>
@@ -136,9 +146,9 @@
     </div>
     <div class="section">
       <div class="section-title">Console Warnings</div>
-      <div class="component-list" id="warningList">
+      <div class="component-list" id="warningList" role="region" aria-label="Console warnings">
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
             <path d="M12 17h.01"/>
           </svg>
@@ -147,7 +157,7 @@
       </div>
     </div>
   </main>
-  <footer>
+  <footer role="contentinfo">
     <a class="link-btn" href="https://tatami-a11y-storybook.surge.sh" target="_blank">Storybook</a>
     <a class="link-btn" href="https://tatami-a11y-docs.surge.sh" target="_blank">Docs</a>
     <a class="link-btn" href="https://tatami-a11y-demo.surge.sh" target="_blank">Demo</a>

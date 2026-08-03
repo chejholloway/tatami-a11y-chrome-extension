@@ -13,7 +13,7 @@
     "lint": "oxlint .",
     "prepare": "husky",
     "preview": "vite preview",
-    "test": "vitest --reporter=json --outputFile=./test-output.json",
+    "test": "node scripts/test.cjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

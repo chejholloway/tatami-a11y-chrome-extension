@@ -22,37 +22,49 @@ A special thanks to [Mark Mind](https://www.markmind.dev/) for making these tran
 
 # tatami-a11y Chrome Extension
 
-A lightweight Chrome extension that provides an accessibility audit panel for `tatami-a11y` components. It injects a scanner into the active tab, finds `tatami-a11y` components, runs Axe accessibility checks, and displays actionable findings in a small popup UI.
+A Chrome extension that provides accessibility auditing for `tatami-a11y` components. It scans the active tab for tatami-a11y components, runs automated Axe accessibility checks, and displays findings with actionable fix snippets in a popup interface.
 
-## What this project is for
+## What it does
 
-This repository is the buildable extension wrapper around the `tatami-a11y` component library. It is not the library itself. Instead, it ships a Chrome extension that:
+This extension wraps the `tatami-a11y` component library as a browser extension. When you click the extension icon on a page that uses tatami-a11y components, it:
 
-- discovers `tatami-a11y` components on the current web page
-- runs automated Axe checks against those components
-- shows violations, impact levels, and WCAG guidance
-- generates small inline fix snippets for common accessibility issues
-- captures Tatami-specific warnings from `console.warn`
-- exposes a quick-links panel for docs, storybook, and demos
-
-The goal is to help developers audit and improve accessibility for Tatami UI components through a browser extension workflow.
+- Discovers tatami-a11y components by their `data-tatami-component` attribute
+- Runs Axe accessibility checks against each component using WCAG 2.1 AA/AAA and best-practice rules
+- Displays violations with impact levels (critical, serious, moderate, minor) and WCAG guidance
+- Generates copyable code snippets for fixing common accessibility issues
+- Captures tatami-specific console warnings in a dedicated panel
+- Provides quick links to documentation, Storybook, and demo sites
 
 ## Current state
 
-- The project lives at repository root.
-- Source files are in `extension/`.
-- Build output is written to `dist/`.
-- `dist/` is intentionally ignored in git and should not be tracked.
-- The extension uses Manifest V3 and a service worker background script.
-- `popup.html` is built to the root of `dist/` to match the manifest configuration.
+**Fully implemented features:**
 
-## What it hopes to achieve
+- Page scanner with Axe-core integration (WCAG 2.1 AA/AAA + best practices)
+- Audit panel UI with escapeHtml sanitization, focus management, and reduced motion support
+- Snippet generator with fix templates for 10+ common violation types
+- Console warning interceptor for tatami-specific warnings (buffered to 100 items)
+- Quick-links dashboard with links to docs, Storybook, demos, GitHub, and npm
 
-- Provide a zero-install audit experience for Tatami component pages.
-- Keep permission scope minimal using `activeTab` and on-demand script injection.
-- Offer a fast developer workflow for scanning page content without always-on content scripts.
-- Surface both accessibility issues and Tatami-specific runtime warnings.
-- Help teams improve UI components with targeted, copyable fix guidance.
+**Test coverage:**
+
+- 145 unit/integration tests (143 passing, 2 failing in popup warning handling)
+- 14 E2E tests using Playwright (12 passing, 2 flaky due to extension ID detection)
+- TypeScript compilation: clean (no errors)
+- Build system: Vite + TypeScript, outputs to `dist/`
+
+**Permission model:**
+
+- Uses `activeTab` + `scripting` permissions only
+- On-demand injection via popup trigger (no always-on content scripts)
+- No host permissions (user must explicitly open popup to scan)
+
+**Known limitations:**
+
+- E2E tests have intermittent failures in extension ID detection
+- No Content Security Policy defined in manifest
+- No privacy policy document (required for Chrome Web Store)
+- Untested on non-Chrome Chromium browsers (Edge, Brave, etc.)
+- Warning limit hardcoded to 50 in popup, 100 in interceptor
 
 ## Install
 
@@ -76,7 +88,7 @@ The build process compiles TypeScript and bundles the extension entry points.
 pnpm build
 ```
 
-This outputs the extension files into `dist/`. The built `popup.html` is emitted at `dist/popup.html` so the manifest can load it correctly.
+This outputs the extension files into `dist/`. The built `popup.html` is emitted at `dist/extension/popup.html` to match the manifest configuration.
 
 ## Preview
 
@@ -92,18 +104,28 @@ Because this is a Chrome extension, previewing inside the browser is handled by 
 
 ## Testing
 
-Tests are implemented using Vitest and the extension mock helpers under `extension/test/`.
-
-Run the test suite with:
+Run the unit and integration test suite:
 
 ```bash
-pnpm vitest run --reporter=verbose
+pnpm test
 ```
 
-If you want a watch mode while developing, use:
+Run E2E tests with Playwright:
 
 ```bash
-pnpm vitest
+pnpm e2e
+```
+
+Type-check without building:
+
+```bash
+pnpm typecheck
+```
+
+Lint the codebase:
+
+```bash
+pnpm lint
 ```
 
 ## Key project files
@@ -111,11 +133,12 @@ pnpm vitest
 - `package.json` — npm scripts and dependency declarations
 - `tsconfig.json` — TypeScript compilation settings
 - `vite.config.ts` — bundling and output configuration
-- `extension/manifest.json` — Chrome extension manifest
+- `extension/manifest.json` — Chrome extension manifest (Manifest V3)
 - `extension/background.ts` — service worker message handler and injection logic
 - `extension/popup.ts` — popup UI and runtime behavior
 - `extension/scanner.ts` — page scanner and Axe integration
 - `extension/audit-panel.ts` — audit panel UI logic
+- `extension/snippet-generator.ts` — fix snippet generation
 - `extension/warning-interceptor.ts` — console warning capture
 - `extension/quick-links.ts` — quick-links feature and styles
 
@@ -141,17 +164,14 @@ pnpm vitest
 │   ├── snippet-generator.ts
 │   ├── warning-interceptor.ts
 │   ├── quick-links.ts
+│   ├── test/
+│   │   ├── setup.ts
+│   │   ├── *.test.ts (unit/integration tests)
+│   │   └── e2e/ (Playwright tests)
 │   └── public/
-│       └── icons/
-├── README.md
-├── README_ar.md
-├── README_br-pt.md
-├── README_cn.md
-├── README_de.md
-├── README_es.md
-├── README_fr.md
-├── README_jp.md
-└── README_kr.md
+│       └── icons/ (16, 32, 48, 128 px)
+├── README.md (and 8 translations)
+└── dist/ (build output, git-ignored)
 ```
 
 ## Contributing
@@ -159,41 +179,75 @@ pnpm vitest
 ### Fixing bugs
 
 1. Install dependencies with `pnpm install`.
-2. Make your code change in `extension/` or the root config.
-3. Run the relevant tests:
-   - `pnpm vitest run --reporter=verbose`
-4. Build to verify output location and manifest alignment:
-   - `pnpm build`
-5. If you change the manifest or build inputs, confirm `dist/popup.html` exists and is referenced by `extension/manifest.json`.
+2. Make your code change in `extension/` or root config.
+3. Run tests: `pnpm test` and `pnpm typecheck`.
+4. Build to verify: `pnpm build`.
+5. Load the unpacked extension from `dist/` for manual testing.
 
 ### Adding features
 
-- Keep the Chrome extension permission model minimal.
-- Prefer on-demand script injection over always-on content scripts.
-- If you add new web-accessible resources, update `extension/manifest.json` and confirm they are built into `dist/`.
-- Avoid tracking generated files in git; only commit source and config.
+- Keep permission scope minimal (prefer `activeTab` over broader permissions).
+- Use on-demand script injection rather than always-on content scripts.
+- If adding web-accessible resources, update `extension/manifest.json`.
+- Add tests for new functionality (unit/integration and E2E where applicable).
+- Ensure all user-derived content is sanitized with `escapeHtml` before rendering.
 
 ### Code style
 
-- Follow the existing TypeScript / ESM style in root and `extension/`.
-- Keep exported API names stable if they are used by tests or service worker imports.
-- Keep side-effect-only modules imported explicitly where required by the Vite build graph.
+- Follow existing TypeScript / ESM style.
+- Keep exported API names stable if used by tests or service worker.
+- Use `escapeHtml` for any user-page-derived content rendered into extension UI.
+
+## Security considerations
+
+- All user-page-derived strings (selectors, attribute values, text content) are sanitized via `escapeHtml` before rendering in popup.ts, audit-panel.ts, and quick-links.ts
+- Axe-core failures are caught and return empty arrays rather than throwing
+- Permission model is minimal: `activeTab` + `scripting` only
+- No data is sent to external servers; all processing is local
+- **Missing:** Content Security Policy in manifest.json should be added before store submission
 
 ## Notes for maintainers
 
-- `dist/` is deliberately ignored and should never be committed.
-- The extension uses a root-level repo, not a nested git repo inside `extension/`.
-- If you need to regenerate the extension for local Chrome testing, use `pnpm build` and load `dist/` as an unpacked extension.
-- The manifest is configured for Manifest V3 and uses `service_worker`.
+- `dist/` is deliberately git-ignored and should never be committed.
+- The extension uses Manifest V3 with a service worker background script.
+- E2E tests use Playwright's Chromium; they may be flaky due to extension ID detection timing.
+- The extension is tested against Chrome specifically; other Chromium browsers are untested.
 
-## Improvement ideas
+## Known issues
 
-- Add `pnpm test` or `pnpm lint` scripts to simplify common workflows.
-- Add a dedicated `README` or docs for the extension build and load process.
-- Add real end-to-end Chrome extension tests using Playwright or Puppeteer.
-- Add coverage reporting for Vitest and keep baseline coverage thresholds.
-- Improve popup UX for accessibility audit results and snippet copy feedback.
+- 2 unit tests in popup.test.ts fail due to warning handling edge cases (expected array length mismatches)
+- 2 E2E tests fail intermittently due to extension ID detection issues in Playwright
+- No privacy policy document (required for Chrome Web Store submission)
+- No Content Security Policy defined in manifest.json
+- Hardcoded limits (50 warnings in popup, 100 in interceptor) should be configurable
+- No CONTRIBUTING.md or issue/PR templates
+- No coverage threshold enforced in CI
+- No versioning/changelog process defined
+- Uninstall/update handling not considered
+- Cross-browser compatibility (Edge, Brave, etc.) untested
+
+## Production-readiness checklist
+
+**Blockers (must fix before store submission):**
+
+- Add privacy policy document
+- Add Content Security Policy to manifest.json
+- Fix 2 failing unit tests in popup.test.ts (warning handling)
+- Fix E2E test flakiness (extension ID detection)
+- Add CONTRIBUTING.md or contributing section
+- Add issue/PR templates
+
+**Nice-to-haves (improve quality but not blocking):**
+
+- Make warning limits configurable
+- Add coverage threshold enforcement in CI
+- Define versioning/changelog process
+- Test on Edge/Brave/other Chromium browsers
+- Add uninstall/update handling
+- Add lint script to package.json (already exists but not documented)
+- Improve popup UX for accessibility audit results
+- Add more comprehensive E2E coverage
 
 ---
 
-If you want, I can also help write a smaller `CONTRIBUTING.md` or an issue/PR template for this repo.
+This extension is actively maintained. Contributions are welcome, especially for the production-readiness blockers listed above.

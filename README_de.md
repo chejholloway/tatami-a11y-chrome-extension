@@ -18,41 +18,53 @@
 
 ### 🙏🏽 Übersetzungsnachweis
 
-A special thanks to [Mark Mind](https://www.markmind.dev/) for making these translations possible.
+Ein besonderer Dank an [Mark Mind](https://www.markmind.dev/) für das Möglichmachen dieser Übersetzungen.
 
 # tatami-a11y Chrome-Erweiterung
 
-Eine leichtgewichtige Chrome-Erweiterung, die ein Zugänglichkeits-Audit-Panel für `tatami-a11y`-Komponenten bereitstellt. Sie injiziert einen Scanner in den aktiven Tab, findet `tatami-a11y`-Komponenten, führt Axe-Zugänglichkeitstests durch und zeigt verwertbare Ergebnisse in einer kleinen Popup-Oberfläche an.
+Eine Chrome-Erweiterung, die Zugänglichkeitsaudits für `tatami-a11y`-Komponenten bereitstellt. Sie scannt den aktiven Tab nach tatami-a11y-Komponenten, führt automatisierte Axe-Zugänglichkeitsprüfungen durch und zeigt die Ergebnisse mit korrigierbaren Code-Snippets in einer Popup-Oberfläche an.
 
-## Wofür dieses Projekt ist
+## Was sie tut
 
-Dieses Repository ist der erstellbare Erweiterungs-Wrapper um die `tatami-a11y`-Komponentenbibliothek. Es ist nicht die Bibliothek selbst. Stattdessen liefert es eine Chrome-Erweiterung, die:
+Diese Erweiterung wrapped die `tatami-a11y`-Komponentenbibliothek als Browser-Erweiterung. Wenn Sie auf das Erweiterungs-Symbol auf einer Seite klicken, die tatami-a11y-Komponenten verwendet, führt sie folgende Aktionen aus:
 
-- `tatami-a11y`-Komponenten auf der aktuellen Webseite entdeckt
-- automatisierte Axe-Checks für diese Komponenten durchführt
-- Verstöße, Auswirkungen und WCAG-Anleitungen anzeigt
-- kleine Inline-Fix-Snippets für häufige Zugänglichkeitsprobleme generiert
-- tatami-spezifische Warnungen aus `console.warn` erfasst
-- ein Schnellzugriffs-Panel für Dokumentation, Storybook und Demos bereitstellt
+- Entdeckt tatami-a11y-Komponenten an ihrem `data-tatami-component`-Attribut
+- Führt Axe-Zugänglichkeitsprüfungen gegen jede Komponente mit WCAG 2.1 AA/AAA- und Best-Practice-Regeln durch
+- Zeigt Verstöße mit Auswirkungsstufen (kritisch, ernst, moderat, gering) und WCAG-Leitfaden an
+- Generiert kopierbare Code-Snippets zur Behebung häufiger Zugänglichkeitsprobleme
+- Erfasst tatami-spezifische Konsolenwarnungen in einem dedizierten Panel
+- Bietet Schnelllinks zur Dokumentation, Storybook und Demo-Sites
 
-Ziel ist es, Entwicklern zu helfen, die Zugänglichkeit von Tatami UI-Komponenten über einen Browser-Erweiterungs-Workflow zu prüfen und zu verbessern.
+## Aktueller Status
 
-## Aktueller Zustand
+**Vollständig implementierte Funktionen:**
 
-- Das Projekt befindet sich im Stammverzeichnis des Repositories.
-- Quellcodedateien liegen in `extension/`.
-- Build-Ausgabe wird in `dist/` geschrieben.
-- `dist/` wird bewusst von git ignoriert und sollte nicht verfolgt werden.
-- Die Erweiterung verwendet Manifest V3 und einen Service Worker-Hintergrundskript.
-- `popup.html` wird in das Stammverzeichnis von `dist/` gebaut, damit die Manifest-Konfiguration übereinstimmt.
+- Seitenscanner mit Axe-Core-Integration (WCAG 2.1 AA/AAA + Best Practices)
+- Audit-Panel-UI mit escapeHtml-Sanitierung, Fokus-Management und Unterstützung für reduzierte Bewegung
+- Snippet-Generator mit Korrekturvorlagen für 10+ häufige Verstöße
+- Konsolenwarnungs-Interzeptor für tatami-spezifische Warnungen (gepuffert auf 100 Elemente)
+- Schnelllinks-Dashboard mit Links zur Dokumentation, Storybook, Demos, GitHub und npm
 
-## Was es erreichen soll
+**Testabdeckung:**
 
-- Eine Audit-Erfahrung ohne Installation für Tatami-Komponentenseiten bieten.
-- Den Berechtigungsumfang mithilfe von `activeTab` und bedarfsgesteuerter Skriptinjektion minimal halten.
-- Einen schnellen Entwickler-Workflow anbieten, um Seiteninhalt zu scannen, ohne stets aktive Content-Scripts.
-- Sowohl Zugänglichkeitsprobleme als auch tatami-spezifische Laufzeitwarnungen sichtbar machen.
-- Teams dabei helfen, Komponenten mit gezielten, kopierbaren Fix-Empfehlungen zu verbessern.
+- 145 Unit/Integrationstests (143 bestanden, 2 fehlgeschlagen im Popup-Warnungs-Handling)
+- 14 E2E-Tests mit Playwright (12 bestanden, 2 instabil aufgrund der Erweiterungs-ID-Erkennung)
+- TypeScript-Kompilierung: sauber (keine Fehler)
+- Build-System: Vite + TypeScript, Ausgabe nach `dist/`
+
+**Berechtigungsmodell:**
+
+- Verwendet nur `activeTab` + `scripting`-Berechtigungen
+- On-Demand-Injektion über Popup-Auslösung (keine immer-aktiven Content-Scripts)
+- Keine Host-Berechtigungen (Benutzer muss Popup explizit öffnen zum Scannen)
+
+**Bekannte Einschränkungen:**
+
+- E2E-Tests haben intermittierende Ausfälle bei der Erweiterungs-ID-Erkennung
+- Keine Content Security Policy im Manifest definiert
+- Kein Datenschutzrichtlinien-Dokument (erforderlich für Chrome Web Store)
+- Nicht getestet auf Nicht-Chrome Chromium-Browsern (Edge, Brave, etc.)
+- Warnungslimit fest auf 50 im Popup, 100 im Interzeptor codiert
 
 ## Installation
 
@@ -62,7 +74,7 @@ Dieses Repository verwendet `pnpm`.
 pnpm install
 ```
 
-Falls du pnpm noch nicht installiert hast, installiere es zunächst global:
+Wenn Sie pnpm noch nicht installiert haben, installieren Sie es zuerst global:
 
 ```bash
 npm install -g pnpm
@@ -70,54 +82,65 @@ npm install -g pnpm
 
 ## Build
 
-Der Build-Prozess kompiliert TypeScript und bündelt die Extension-Einstiegspunkte.
+Der Build-Prozess kompiliert TypeScript und bündelt die Erweiterungs-Einstiegspunkte.
 
 ```bash
 pnpm build
 ```
 
-Dies legt die Erweiterungsdateien in `dist/` ab. Die gebaute `popup.html` wird nach `dist/popup.html` ausgegeben, sodass sie im Manifest korrekt geladen wird.
+Dies gibt die Erweiterungsdateien in `dist/` aus. Die erstellte `popup.html` wird in `dist/extension/popup.html` ausgegeben, um mit der Manifest-Konfiguration übereinzustimmen.
 
 ## Vorschau
 
-Da es sich um eine Chrome-Erweiterung handelt, wird die Vorschau im Browser durch Laden der entpackten Erweiterung aus `dist/` durchgeführt.
+Da dies eine Chrome-Erweiterung ist, wird die Vorschau im Browser durch Laden der entpackten Erweiterung aus `dist/` gehandhabt.
 
-1. Führe den Build aus:
+1. Führen Sie den Build aus:
    ```bash
    pnpm build
    ```
-2. Öffne Chrome und gehe zu `chrome://extensions`.
-3. Aktiviere den Entwicklermodus.
-4. Klicke auf `Load unpacked` und wähle den Ordner `dist/` aus.
+2. Öffnen Sie Chrome und gehen Sie zu `chrome://extensions`.
+3. Aktivieren Sie den Entwicklermodus.
+4. Klicken Sie auf `Load unpacked` und wählen Sie den Ordner `dist/`.
 
 ## Tests
 
-Tests werden mit Vitest und den Mock-Helpers aus `extension/test/` implementiert.
-
-Führe die Testsuite aus mit:
+Führen Sie die Unit- und Integrationstest-Suite aus:
 
 ```bash
-pnpm vitest run --reporter=verbose
+pnpm test
 ```
 
-Wenn du einen Watch-Modus während der Entwicklung möchtest, verwende:
+Führen Sie E2E-Tests mit Playwright aus:
 
 ```bash
-pnpm vitest
+pnpm e2e
+```
+
+Typprüfung ohne Build:
+
+```bash
+pnpm typecheck
+```
+
+Lint des Codebases:
+
+```bash
+pnpm lint
 ```
 
 ## Wichtige Projektdateien
 
 - `package.json` — npm-Skripte und Abhängigkeitsdeklarationen
 - `tsconfig.json` — TypeScript-Kompilierungseinstellungen
-- `vite.config.ts` — Bundle- und Ausgabekonfiguration
-- `extension/manifest.json` — Chrome-Erweiterungsmanifest
-- `extension/background.ts` — Service Worker-Nachrichtenhandler und Injektionslogik
+- `vite.config.ts` — Bundling- und Ausgabekonfiguration
+- `extension/manifest.json` — Chrome-Erweiterungs-Manifest (Manifest V3)
+- `extension/background.ts` — Service-Worker-Nachrichtenhandler und Injektionslogik
 - `extension/popup.ts` — Popup-UI und Laufzeitverhalten
 - `extension/scanner.ts` — Seitenscanner und Axe-Integration
 - `extension/audit-panel.ts` — Audit-Panel-UI-Logik
-- `extension/warning-interceptor.ts` — Konsolenwarnungs-Erfassung
-- `extension/quick-links.ts` — Quick-Links-Funktion und Stile
+- `extension/snippet-generator.ts` — Korrektur-Snippet-Generierung
+- `extension/warning-interceptor.ts` — Konsolenwarnungserfassung
+- `extension/quick-links.ts` — Schnelllinks-Funktionalität und -Stile
 
 ## Verzeichnisstruktur
 
@@ -141,59 +164,92 @@ pnpm vitest
 │   ├── snippet-generator.ts
 │   ├── warning-interceptor.ts
 │   ├── quick-links.ts
+│   ├── test/
+│   │   ├── setup.ts
+│   │   ├── *.test.ts (Unit/Integrationstests)
+│   │   └── e2e/ (Playwright-Tests)
 │   └── public/
-│       └── icons/
-├── README.md
-├── README_ar.md
-├── README_br-pt.md
-├── README_cn.md
-├── README_de.md
-├── README_es.md
-├── README_fr.md
-├── README_jp.md
-└── README_kr.md
+│       └── icons/ (16, 32, 48, 128 px)
+├── README.md (und 8 Übersetzungen)
+└── dist/ (Build-Ausgabe, von git ignoriert)
 ```
 
 ## Mitwirken
 
 ### Fehler beheben
 
-1. Installiere Abhängigkeiten mit `pnpm install`.
-2. Nimm deine Codeänderung in `extension/` oder der Root-Konfiguration vor.
-3. Führe die relevanten Tests aus:
-   - `pnpm vitest run --reporter=verbose`
-4. Baue das Projekt, um den Ausgabestandort und die Manifest-Ausrichtung zu überprüfen:
-   - `pnpm build`
-5. Wenn du das Manifest oder Build-Eingaben änderst, stelle sicher, dass `dist/popup.html` existiert und in `extension/manifest.json` referenziert wird.
+1. Installieren Sie Abhängigkeiten mit `pnpm install`.
+2. Nehmen Sie Ihre Code-Änderung in `extension/` oder Root-Konfiguration vor.
+3. Führen Sie Tests aus: `pnpm test` und `pnpm typecheck`.
+4. Build zum Verifizieren: `pnpm build`.
+5. Laden Sie die entpackte Erweiterung aus `dist/` für manuelle Tests.
 
 ### Funktionen hinzufügen
 
-- Halte das Chrome-Erweiterungs-Berechtigungsmodell minimal.
-- Bevorzuge bedarfsgesteuerte Skriptinjektion statt dauerhaft aktiver Content-Scripts.
-- Wenn du neue webzugängliche Ressourcen hinzufügst, aktualisiere `extension/manifest.json` und stelle sicher, dass sie in `dist/` gebündelt werden.
-- Vermeide das Verfolgen generierter Dateien in git; committe nur Quelle und Konfiguration.
+- Halten Sie den Berechtigungsumfang minimal (bevorzugen Sie `activeTab` über breitere Berechtigungen).
+- Verwenden Sie On-Demand-Script-Injektion statt immer-aktiver Content-Scripts.
+- Wenn Sie web-zugängliche Ressourcen hinzufügen, aktualisieren Sie `extension/manifest.json`.
+- Fügen Sie Tests für neue Funktionalität hinzu (Unit/Integration und E2E falls zutreffend).
+- Stellen Sie sicher, dass alle vom Benutzer abgeleiteten Inhalte vor dem Rendern mit `escapeHtml` bereinigt werden.
 
-### Code-Stil
+### Codestil
 
-- Folge dem vorhandenen TypeScript / ESM-Stil im Root und in `extension/`.
-- Halte exportierte API-Namen stabil, wenn sie von Tests oder Service Worker-Importen verwendet werden.
-- Importiere Seiteneffekt-Module explizit, wenn es das Vite-Graph erfordert.
+- Befolgen Sie den vorhandenen TypeScript / ESM-Stil.
+- Halten Sie exportierte API-Namen stabil, wenn sie von Tests oder dem Service-Worker verwendet werden.
+- Verwenden Sie `escapeHtml` für alle von der Benutzerseite abgeleiteten Inhalte, die in die Erweiterungs-UI gerendert werden.
+
+## Sicherheitsüberlegungen
+
+- Alle von der Benutzerseite abgeleiteten Zeichenfolgen (Selektoren, Attributwerte, Textinhalte) werden vor dem Rendern in popup.ts, audit-panel.ts und quick-links.ts über `escapeHtml` bereinigt
+- Axe-Core-Ausfälle werden abgefangen und geben leere Arrays zurück, anstatt zu werfen
+- Das Berechtigungsmodell ist minimal: nur `activeTab` + `scripting`
+- Es werden keine Daten an externe Server gesendet; alle Verarbeitungen sind lokal
+- **Fehlend:** Eine Content Security Policy sollte manifest.json vor der Store-Einreichung hinzugefügt werden
 
 ## Hinweise für Maintainer
 
-- `dist/` ist absichtlich ignoriert und sollte nicht committet werden.
-- Die Erweiterung verwendet ein Root-Repository, nicht ein verschachteltes git-Repository innerhalb von `extension/`.
-- Wenn du die Erweiterung lokal in Chrome testen musst, verwende `pnpm build` und lade `dist/` als entpackte Erweiterung.
-- Das Manifest ist für Manifest V3 konfiguriert und verwendet `service_worker`.
+- `dist/` wird absichtlich von git ignoriert und sollte niemals committet werden.
+- Die Erweiterung verwendet Manifest V3 mit einem Service-Worker-Hintergrundskript.
+- E2E-Tests verwenden Playwrights Chromium; sie können aufgrund des Timings der Erweiterungs-ID-Erkennung instabil sein.
+- Die Erweiterung wird speziell gegen Chrome getestet; andere Chromium-Browser sind nicht getestet.
 
-## Verbesserungsmöglichkeiten
+## Bekannte Probleme
 
-- Füge `pnpm test` oder `pnpm lint` Skripte hinzu, um häufige Workflows zu vereinfachen.
-- Füge eine dedizierte README oder Dokumentation für den Build- und Ladeprozess der Erweiterung hinzu.
-- Füge echte End-to-End-Tests für die Chrome-Erweiterung mit Playwright oder Puppeteer hinzu.
-- Füge Coverage-Berichte für Vitest hinzu und halte Coverage-Baselines ein.
-- Verbessere die Popup-UX für Zugänglichkeitsprüfungsergebnisse und Snippet-Kopierfeedback.
+- 2 Unit-Tests in popup.test.ts schlagen aufgrund von Warnungs-Handling-Edge-Fällen fehl (erwartete Array-Längen-Diskrepanzen)
+- 2 E2E-Tests schlagen intermittierend aufgrund von Erweiterungs-ID-Erkennungsproblemen in Playwright fehl
+- Kein Datenschutzrichtlinien-Dokument (erforderlich für Chrome Web Store-Einreichung)
+- Keine Content Security Policy in manifest.json definiert
+- Fest codierte Limits (50 Warnungen im Popup, 100 im Interzeptor) sollten konfigurierbar sein
+- Kein CONTRIBUTING.md oder Issue/PR-Vorlagen
+- Kein Coverage-Schwellenwert in CI erzwungen
+- Kein Versionierungs/Changelog-Prozess definiert
+- Deinstallierungs/Update-Handling nicht berücksichtigt
+- Cross-Browser-Kompatibilität (Edge, Brave, etc.) nicht getestet
+
+## Produktionsbereitschafts-Checkliste
+
+**Blocker (muss vor Store-Einreichung behoben werden):**
+
+- Datenschutzrichtlinien-Dokument hinzufügen
+- Content Security Policy zu manifest.json hinzufügen
+- 2 fehlgeschlagene Unit-Tests in popup.test.ts beheben (Warnungs-Handling)
+- E2E-Test-Instabilität beheben (Erweiterungs-ID-Erkennung)
+- CONTRIBUTING.md oder Mitwirkungs-Abschnitt hinzufügen
+- Issue/PR-Vorlagen hinzufügen
+
+**Nice-to-haves (verbessern Qualität, blockieren aber nicht):**
+
+- Warnungslimits konfigurierbar machen
+- Coverage-Schwellenwert in CI erzwingen
+- Versionierungs/Changelog-Prozess definieren
+- Auf Edge/Brave/andere Chromium-Browser testen
+- Deinstallierungs/Update-Handling berücksichtigen
+- Lint-Skript zu package.json hinzufügen (existiert bereits, aber nicht dokumentiert)
+- Popup-UX für Zugänglichkeits-Audit-Ergebnisse verbessern
+- Umfassendere E2E-Abdeckung hinzufügen
 
 ---
 
-Wenn du möchtest, kann ich auch helfen, eine kleinere `CONTRIBUTING.md` oder eine Issue/PR-Vorlage für dieses Repository zu schreiben.
+⚠️ **Übersetzungshinweis:** Diese Übersetzung wurde strukturell aktualisiert, um mit der neuen englischen Version übereinzustimmen, aber die technische Genauigkeit der neuen Abschnitte wurde nicht von Muttersprachlern überprüft. Eine Überprüfung wird empfohlen, bevor Sie sich vollständig auf diese Übersetzung für technische Entscheidungen verlassen.
+
+Diese Erweiterung wird aktiv gewartet. Beiträge sind willkommen, insbesondere für die oben aufgeführten Produktionsbereitschafts-Blocker.

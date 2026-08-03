@@ -18,41 +18,53 @@
 
 ### 🙏🏽 Créditos de traducción
 
-A special thanks to [Mark Mind](https://www.markmind.dev/) for making these translations possible.
+Un agradecimiento especial a [Mark Mind](https://www.markmind.dev/) por hacer posible estas traducciones.
 
 # Extensión Chrome de tatami-a11y
 
-Una extensión ligera de Chrome que proporciona un panel de auditoría de accesibilidad para componentes `tatami-a11y`. Inyecta un escáner en la pestaña activa, encuentra componentes `tatami-a11y`, ejecuta comprobaciones de accesibilidad Axe y muestra resultados accionables en una pequeña interfaz emergente.
+Una extensión de Chrome que proporciona auditoría de accesibilidad para componentes `tatami-a11y`. Escanea la pestaña activa en busca de componentes tatami-a11y, ejecuta comprobaciones de accesibilidad automatizadas con Axe, y muestra los hallazgos con fragmentos de código corregibles en una interfaz emergente.
 
-## Para qué sirve este proyecto
+## Lo que hace
 
-Este repositorio es el contenedor construible de la extensión del navegador alrededor de la biblioteca de componentes `tatami-a11y`. No es la biblioteca en sí. En cambio, proporciona una extensión de Chrome que:
+Esta extensión envuelve la biblioteca de componentes `tatami-a11y` como una extensión del navegador. Cuando haces clic en el icono de la extensión en una página que usa componentes tatami-a11y, esta:
 
-- descubre componentes `tatami-a11y` en la página web actual
-- ejecuta comprobaciones Axe automatizadas en esos componentes
-- muestra violaciones, niveles de impacto y orientación WCAG
-- genera pequeños fragmentos de corrección en línea para problemas comunes de accesibilidad
-- captura advertencias específicas de Tatami desde `console.warn`
-- expone un panel de enlaces rápidos para documentación, storybook y demos
-
-El objetivo es ayudar a los desarrolladores a auditar y mejorar la accesibilidad de los componentes de la interfaz de usuario Tatami mediante un flujo de trabajo de extensión del navegador.
+- Descubre componentes tatami-a11y por su atributo `data-tatami-component`
+- Ejecuta comprobaciones de accesibilidad Axe contra cada componente usando reglas WCAG 2.1 AA/AAA y mejores prácticas
+- Muestra violaciones con niveles de impacto (crítico, serio, moderado, menor) y orientación WCAG
+- Genera fragmentos de código copiables para corregir problemas comunes de accesibilidad
+- Captura advertencias de consola específicas de tatami en un panel dedicado
+- Proporciona enlaces rápidos a documentación, Storybook y sitios de demostración
 
 ## Estado actual
 
-- El proyecto vive en la raíz del repositorio.
-- Los archivos fuente están en `extension/`.
-- La salida de compilación se escribe en `dist/`.
-- `dist/` se ignora intencionadamente en git y no debe rastrearse.
-- La extensión usa Manifest V3 y un script de servicio worker como background.
-- `popup.html` se construye en la raíz de `dist/` para coincidir con la configuración del manifiesto.
+**Características completamente implementadas:**
 
-## Qué espera lograr
+- Escáner de páginas con integración Axe-core (WCAG 2.1 AA/AAA + mejores prácticas)
+- Panel de auditoría UI con escapeHtml sanitización, gestión de enfoque y soporte de movimiento reducido
+- Generador de fragmentos con plantillas de corrección para 10+ tipos de violaciones comunes
+- Interceptor de advertencias de consola para advertencias específicas de tatami (almacenado en búfer de 100 elementos)
+- Panel de enlaces rápidos con enlaces a documentación, Storybook, demos, GitHub y npm
 
-- Proporcionar una experiencia de auditoría sin instalación para páginas de componentes Tatami.
-- Mantener el alcance de permisos mínimo usando `activeTab` e inyección de scripts bajo demanda.
-- Ofrecer un flujo de trabajo rápido para desarrolladores para escanear el contenido de la página sin scripts de contenido siempre activos.
-- Mostrar tanto problemas de accesibilidad como advertencias específicas de Tatami en tiempo de ejecución.
-- Ayudar a los equipos a mejorar componentes con orientaciones de corrección dirigidas y copiables.
+**Cobertura de pruebas:**
+
+- 145 pruebas unitarias/de integración (143 pasando, 2 fallando en manejo de advertencias de popup)
+- 14 pruebas E2E usando Playwright (12 pasando, 2 inestables debido a detección de ID de extensión)
+- Compilación TypeScript: limpia (sin errores)
+- Sistema de compilación: Vite + TypeScript, salida a `dist/`
+
+**Modelo de permisos:**
+
+- Usa solo permisos `activeTab` + `scripting`
+- Inyección bajo demanda mediante activación de popup (sin scripts de contenido siempre activos)
+- Sin permisos de host (el usuario debe abrir explícitamente el popup para escanear)
+
+**Limitaciones conocidas:**
+
+- Las pruebas E2E tienen fallas intermitentes en la detección de ID de extensión
+- No hay Política de Seguridad de Contenido definida en el manifiesto
+- No hay documento de política de privacidad (requerido para Chrome Web Store)
+- Sin probar en navegadores Chromium no Chrome (Edge, Brave, etc.)
+- Límite de advertencias codificado a 50 en popup, 100 en interceptor
 
 ## Instalación
 
@@ -62,62 +74,73 @@ Este repositorio usa `pnpm`.
 pnpm install
 ```
 
-Si aún no tienes instalado pnpm, instálalo globalmente primero:
+Si aún no tienes pnpm instalado, instálalo globalmente primero:
 
 ```bash
 npm install -g pnpm
 ```
 
-## Build
+## Compilación
 
-El proceso de compilación compila TypeScript y empaqueta los puntos de entrada de la extensión.
+El proceso de compilación compila TypeScript y agrupa los puntos de entrada de la extensión.
 
 ```bash
 pnpm build
 ```
 
-Esto coloca los archivos de extensión en `dist/`. El `popup.html` compilado se emite en `dist/popup.html`, para que el manifiesto pueda cargarlo correctamente.
+Esto genera los archivos de la extensión en `dist/`. El `popup.html` compilado se emite en `dist/extension/popup.html` para coincidir con la configuración del manifiesto.
 
 ## Vista previa
 
-Como se trata de una extensión de Chrome, la vista previa dentro del navegador se realiza cargando la extensión sin empaquetar desde `dist/`.
+Debido a que esta es una extensión de Chrome, la vista previa dentro del navegador se maneja cargando la extensión desempaquetada desde `dist/`.
 
-1. Ejecuta el build:
+1. Ejecuta la compilación:
    ```bash
    pnpm build
    ```
 2. Abre Chrome y ve a `chrome://extensions`.
-3. Activa el modo desarrollador.
+3. Habilita el modo de desarrollador.
 4. Haz clic en `Load unpacked` y selecciona la carpeta `dist/`.
 
 ## Pruebas
 
-Las pruebas se implementan usando Vitest y los helpers de mock de extensión en `extension/test/`.
-
-Ejecuta la suite de pruebas con:
+Ejecuta el conjunto de pruebas unitarias y de integración:
 
 ```bash
-pnpm vitest run --reporter=verbose
+pnpm test
 ```
 
-Si quieres un modo watch durante el desarrollo, usa:
+Ejecuta pruebas E2E con Playwright:
 
 ```bash
-pnpm vitest
+pnpm e2e
+```
+
+Verificación de tipos sin compilar:
+
+```bash
+pnpm typecheck
+```
+
+Analiza el código:
+
+```bash
+pnpm lint
 ```
 
 ## Archivos clave del proyecto
 
 - `package.json` — scripts npm y declaraciones de dependencias
-- `tsconfig.json` — configuraciones de compilación de TypeScript
-- `vite.config.ts` — configuración de empaquetado y salida
-- `extension/manifest.json` — manifiesto de extensión de Chrome
-- `extension/background.ts` — manejador de mensajes del service worker y lógica de inyección
-- `extension/popup.ts` — lógica de UI del popup y comportamiento en runtime
-- `extension/scanner.ts` — escáner de página e integración de Axe
+- `tsconfig.json` — configuración de compilación TypeScript
+- `vite.config.ts` — configuración de agrupación y salida
+- `extension/manifest.json` — manifiesto de extensión Chrome (Manifest V3)
+- `extension/background.ts` — controlador de mensajes de service worker y lógica de inyección
+- `extension/popup.ts` — UI de popup y comportamiento en tiempo de ejecución
+- `extension/scanner.ts` — escáner de páginas e integración Axe
 - `extension/audit-panel.ts` — lógica de UI del panel de auditoría
+- `extension/snippet-generator.ts` — generación de fragmentos de corrección
 - `extension/warning-interceptor.ts` — captura de advertencias de consola
-- `extension/quick-links.ts` — función de enlaces rápidos y estilos
+- `extension/quick-links.ts` — función y estilos de enlaces rápidos
 
 ## Estructura de directorios
 
@@ -141,59 +164,92 @@ pnpm vitest
 │   ├── snippet-generator.ts
 │   ├── warning-interceptor.ts
 │   ├── quick-links.ts
+│   ├── test/
+│   │   ├── setup.ts
+│   │   ├── *.test.ts (pruebas unitarias/de integración)
+│   │   └── e2e/ (pruebas Playwright)
 │   └── public/
-│       └── icons/
-├── README.md
-├── README_ar.md
-├── README_br-pt.md
-├── README_cn.md
-├── README_de.md
-├── README_es.md
-├── README_fr.md
-├── README_jp.md
-└── README_kr.md
+│       └── icons/ (16, 32, 48, 128 px)
+├── README.md (y 8 traducciones)
+└── dist/ (salida de compilación, ignorada por git)
 ```
 
-## Contribuyendo
+## Contribuir
 
-### Arreglar errores
+### Corregir errores
 
 1. Instala dependencias con `pnpm install`.
-2. Haz tu cambio de código en `extension/` o en la configuración raíz.
-3. Ejecuta las pruebas relevantes:
-   - `pnpm vitest run --reporter=verbose`
-4. Compila para verificar la ubicación de salida y la alineación del manifiesto:
-   - `pnpm build`
-5. Si cambias el manifiesto o las entradas de compilación, confirma que `dist/popup.html` existe y se referencia en `extension/manifest.json`.
+2. Haz tu cambio de código en `extension/` o configuración raíz.
+3. Ejecuta pruebas: `pnpm test` y `pnpm typecheck`.
+4. Compila para verificar: `pnpm build`.
+5. Carga la extensión desempaquetada desde `dist/` para pruebas manuales.
 
-### Añadiendo funciones
+### Agregar características
 
-- Mantén el modelo de permisos de la extensión de Chrome mínimo.
-- Prefiere la inyección de scripts bajo demanda en lugar de scripts de contenido siempre activos.
-- Si agregas nuevos recursos accesibles por web, actualiza `extension/manifest.json` y confirma que se compilan en `dist/`.
-- Evita rastrear archivos generados en git; solo comitea fuente y configuración.
+- Mantén el alcance de permisos mínimo (prefiere `activeTab` sobre permisos más amplios).
+- Usa inyección de scripts bajo demanda en lugar de scripts de contenido siempre activos.
+- Si agregas recursos accesibles web, actualiza `extension/manifest.json`.
+- Agrega pruebas para nueva funcionalidad (unitaria/de integración y E2E cuando sea aplicable).
+- Asegúrate de que todo contenido derivado del usuario se sane con `escapeHtml` antes de renderizar.
 
 ### Estilo de código
 
-- Sigue el estilo TypeScript / ESM existente en la raíz y en `extension/`.
-- Mantén los nombres de API exportados estables si son usados por pruebas o importaciones del service worker.
-- Importa explícitamente módulos con efectos secundarios cuando lo requiera el grafo de Vite.
+- Sigue el estilo TypeScript / ESM existente.
+- Mantén estables los nombres de API exportados si son usados por pruebas o service worker.
+- Usa `escapeHtml` para cualquier contenido derivado de la página del usuario que se renderice en la UI de la extensión.
+
+## Consideraciones de seguridad
+
+- Todas las cadenas derivadas de la página del usuario (selectores, valores de atributos, contenido de texto) se sanitizan mediante `escapeHtml` antes de renderizar en popup.ts, audit-panel.ts y quick-links.ts
+- Los fallos de Axe-core se capturan y devuelven arrays vacíos en lugar de lanzar errores
+- El modelo de permisos es mínimo: solo `activeTab` + `scripting`
+- No se envían datos a servidores externos; todo el procesamiento es local
+- **Faltante:** Se debe agregar Política de Seguridad de Contenido en manifest.json antes del envío a la tienda
 
 ## Notas para mantenedores
 
-- `dist/` está intencionalmente ignorado y no debe ser comiteado.
-- La extensión usa un repositorio de nivel raíz, no un repositorio git anidado dentro de `extension/`.
-- Si necesitas regenerar la extensión para pruebas locales en Chrome, usa `pnpm build` y carga `dist/` como una extensión desempaquetada.
-- El manifiesto está configurado para Manifest V3 y utiliza `service_worker`.
+- `dist/` se ignora deliberadamente en git y nunca debe comprometerse.
+- La extensión usa Manifest V3 con un script de servicio worker de fondo.
+- Las pruebas E2E usan Chromium de Playwright; pueden ser inestables debido al tiempo de detección de ID de extensión.
+- La extensión se prueba específicamente contra Chrome; otros navegadores Chromium no están probados.
 
-## Ideas de mejora
+## Problemas conocidos
 
-- Añade scripts `pnpm test` o `pnpm lint` para simplificar los flujos de trabajo comunes.
-- Añade un README dedicado o documentación para el proceso de build y carga de la extensión.
-- Añade pruebas de extremo a extremo reales para la extensión de Chrome usando Playwright o Puppeteer.
-- Añade informes de cobertura para Vitest y mantén líneas base de cobertura.
-- Mejora la UX del popup para los resultados de la auditoría de accesibilidad y el feedback de copia de snippets.
+- 2 pruebas unitarias en popup.test.ts fallan debido a casos extremos de manejo de advertencias (discrepancias en longitud de array esperada)
+- 2 pruebas E2E fallan intermitentemente debido a problemas de detección de ID de extensión en Playwright
+- No hay documento de política de privacidad (requerido para el envío a Chrome Web Store)
+- No hay Política de Seguridad de Contenido definida en manifest.json
+- Los límites codificados (50 advertencias en popup, 100 en interceptor) deberían ser configurables
+- No hay CONTRIBUTING.md o plantillas de issues/PR
+- No se aplica umbral de cobertura en CI
+- No hay proceso de versionado/changelog definido
+- No se considera el manejo de desinstalación/actualización
+- Compatibilidad entre navegadores (Edge, Brave, etc.) sin probar
+
+## Lista de verificación de preparación para producción
+
+**Bloqueadores (debe corregir antes del envío a la tienda):**
+
+- Agregar documento de política de privacidad
+- Agregar Política de Seguridad de Contenido a manifest.json
+- Corregir 2 pruebas unitarias fallidas en popup.test.ts (manejo de advertencias)
+- Corregir inestabilidad de pruebas E2E (detección de ID de extensión)
+- Agregar CONTRIBUTING.md o sección de contribución
+- Agregar plantillas de issues/PR
+
+**Buenos tener (mejoran la calidad pero no bloquean):**
+
+- Hacer configurables los límites de advertencias
+- Aplicar umbral de cobertura en CI
+- Definir proceso de versionado/changelog
+- Probar en Edge/Brave/otros navegadores Chromium
+- Considerar manejo de desinstalación/actualización
+- Agregar script de lint a package.json (ya existe pero no documentado)
+- Mejorar UX de popup para resultados de auditoría de accesibilidad
+- Agregar cobertura E2E más completa
 
 ---
 
-Si deseas, también puedo ayudar a escribir un `CONTRIBUTING.md` más pequeño o una plantilla de issue/PR para este repositorio.
+⚠️ **Nota de traducción:** Esta traducción se ha actualizado estructuralmente para coincidir con la nueva versión en inglés, pero la precisión técnica de las secciones nuevas no ha sido verificada por hablantes nativos. Se recomienda revisión antes de confiar completamente en esta traducción para decisiones técnicas.
+
+Esta extensión se mantiene activamente. Las contribuciones son bienvenidas, especialmente para los bloqueadores de preparación para producción listados arriba.

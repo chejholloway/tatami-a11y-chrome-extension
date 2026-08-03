@@ -1,7 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mockRuntime, resetChromeMocks } from './setup';
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { resetChromeMocks } from "./setup";
 
-describe('Popup Unit Tests', () => {
+// Mock tatami-a11y primitives
+vi.mock("tatami-a11y", () => ({
+  announce: vi.fn(),
+  checkReducedMotion: vi.fn(() => false),
+  onReducedMotionChange: vi.fn((_callback) => () => {}),
+}));
+
+describe("Popup Unit Tests", () => {
   let container: HTMLElement;
   let componentList: HTMLElement;
   let emptyState: HTMLElement;
@@ -13,7 +20,7 @@ describe('Popup Unit Tests', () => {
     vi.resetModules();
 
     // Create popup DOM structure
-    container = document.createElement('div');
+    container = document.createElement("div");
     container.innerHTML = `
       <header>
         <div class="logo">TA</div>
@@ -56,10 +63,10 @@ describe('Popup Unit Tests', () => {
 
     document.body.appendChild(container);
 
-    componentList = document.getElementById('componentList')!;
-    emptyState = document.getElementById('emptyState')!;
-    warningList = document.getElementById('warningList')!;
-    statusEl = document.getElementById('status')!;
+    componentList = document.getElementById("componentList")!;
+    emptyState = document.getElementById("emptyState")!;
+    warningList = document.getElementById("warningList")!;
+    statusEl = document.getElementById("status")!;
   });
 
   afterEach(() => {
@@ -67,27 +74,27 @@ describe('Popup Unit Tests', () => {
     vi.clearAllMocks();
   });
 
-  describe('setStatus', () => {
-    it('should update status text and class', async () => {
-      const { setStatus } = await import('../popup.ts');
+  describe("setStatus", () => {
+    it("should update status text and class", async () => {
+      const { setStatus } = await import("../popup.ts");
 
-      setStatus('Scanning...', 'scanning');
-      expect(statusEl.textContent).toBe('Scanning...');
-      expect(statusEl.className).toBe('status scanning');
+      setStatus("Scanning...", "scanning");
+      expect(statusEl.textContent).toBe("Scanning...");
+      expect(statusEl.className).toBe("status scanning");
 
-      setStatus('Ready', 'ready');
-      expect(statusEl.textContent).toBe('Ready');
-      expect(statusEl.className).toBe('status ready');
+      setStatus("Ready", "ready");
+      expect(statusEl.textContent).toBe("Ready");
+      expect(statusEl.className).toBe("status ready");
 
-      setStatus('Error', 'error');
-      expect(statusEl.textContent).toBe('Error');
-      expect(statusEl.className).toBe('status error');
+      setStatus("Error", "error");
+      expect(statusEl.textContent).toBe("Error");
+      expect(statusEl.className).toBe("status error");
     });
   });
 
-  describe('renderComponents', () => {
-    it('should show empty state when no results', async () => {
-      const { renderComponents } = await import('../popup.ts');
+  describe("renderComponents", () => {
+    it("should show empty state when no results", async () => {
+      const { renderComponents } = await import("../popup.ts");
 
       // Set empty results
       (window as any).currentResults = [];
@@ -96,18 +103,25 @@ describe('Popup Unit Tests', () => {
 
       renderComponents();
 
-      expect(emptyState.style.display).toBe('block');
+      expect(emptyState.style.display).toBe("block");
     });
 
-    it('should render component with violations', async () => {
-      const { renderComponents } = await import('../popup.ts');
+    it("should render component with violations", async () => {
+      const { renderComponents } = await import("../popup.ts");
 
       const mockResults = [
         {
-          component: 'accordion',
-          selector: '#accordion',
+          component: "accordion",
+          selector: "#accordion",
           violations: [
-            { id: 'color-contrast', impact: 'serious', description: 'Contrast issue', help: 'Fix contrast', helpUrl: 'https://example.com', nodes: [{ target: ['div'], html: '<div>Text</div>' }] },
+            {
+              id: "color-contrast",
+              impact: "serious",
+              description: "Contrast issue",
+              help: "Fix contrast",
+              helpUrl: "https://example.com",
+              nodes: [{ target: ["div"], html: "<div>Text</div>" }],
+            },
           ],
         },
       ];
@@ -118,22 +132,36 @@ describe('Popup Unit Tests', () => {
 
       renderComponents();
 
-      expect(emptyState.style.display).toBe('none');
-      expect(componentList.querySelector('.component-item')).toBeTruthy();
-      expect(componentList.querySelector('.component-name')?.textContent).toBe('accordion');
-      expect(componentList.querySelector('.violation-count')?.textContent).toContain('1 violation');
+      expect(emptyState.style.display).toBe("none");
+      expect(componentList.querySelector(".component-item")).toBeTruthy();
+      expect(componentList.querySelector(".component-name")?.textContent).toBe("accordion");
+      expect(componentList.querySelector(".violation-count")?.textContent).toContain("1 violation");
     });
 
-    it('should render violation with impact badge', async () => {
-      const { renderComponents } = await import('../popup.ts');
+    it("should render violation with impact badge", async () => {
+      const { renderComponents } = await import("../popup.ts");
 
       const mockResults = [
         {
-          component: 'carousel',
-          selector: '#carousel',
+          component: "carousel",
+          selector: "#carousel",
           violations: [
-            { id: 'keyboard', impact: 'critical', description: 'Keyboard issue', help: 'Fix keyboard', helpUrl: 'https://example.com', nodes: [] },
-            { id: 'label', impact: 'moderate', description: 'Label issue', help: 'Fix label', helpUrl: 'https://example.com', nodes: [] },
+            {
+              id: "keyboard",
+              impact: "critical",
+              description: "Keyboard issue",
+              help: "Fix keyboard",
+              helpUrl: "https://example.com",
+              nodes: [],
+            },
+            {
+              id: "label",
+              impact: "moderate",
+              description: "Label issue",
+              help: "Fix label",
+              helpUrl: "https://example.com",
+              nodes: [],
+            },
           ],
         },
       ];
@@ -144,21 +172,28 @@ describe('Popup Unit Tests', () => {
 
       renderComponents();
 
-      const badges = componentList.querySelectorAll('.impact-badge');
+      const badges = componentList.querySelectorAll(".impact-badge");
       expect(badges).toHaveLength(2);
-      expect(badges[0].classList.contains('critical')).toBe(true);
-      expect(badges[1].classList.contains('moderate')).toBe(true);
+      expect(badges[0].classList.contains("critical")).toBe(true);
+      expect(badges[1].classList.contains("moderate")).toBe(true);
     });
 
-    it('should include copy-fix and inspect buttons', async () => {
-      const { renderComponents } = await import('../popup.ts');
+    it("should include copy-fix and inspect buttons", async () => {
+      const { renderComponents } = await import("../popup.ts");
 
       const mockResults = [
         {
-          component: 'accordion',
-          selector: '#accordion',
+          component: "accordion",
+          selector: "#accordion",
           violations: [
-            { id: 'color-contrast', impact: 'serious', description: 'Contrast', help: 'Fix', helpUrl: 'https://example.com', nodes: [] },
+            {
+              id: "color-contrast",
+              impact: "serious",
+              description: "Contrast",
+              help: "Fix",
+              helpUrl: "https://example.com",
+              nodes: [],
+            },
           ],
         },
       ];
@@ -169,29 +204,33 @@ describe('Popup Unit Tests', () => {
 
       renderComponents();
 
-      expect(componentList.querySelector('.copy-fix')).toBeTruthy();
-      expect(componentList.querySelector('.inspect-el')).toBeTruthy();
-      expect(componentList.querySelector('.btn-ghost')).toBeTruthy();
+      expect(componentList.querySelector(".copy-fix")).toBeTruthy();
+      expect(componentList.querySelector(".inspect-el")).toBeTruthy();
+      expect(componentList.querySelector(".btn-ghost")).toBeTruthy();
     });
   });
 
-  describe('renderWarnings', () => {
-    it('should show empty state when no warnings', async () => {
-      const { renderWarnings } = await import('../popup.ts');
+  describe("renderWarnings", () => {
+    it("should show empty state when no warnings", async () => {
+      const { renderWarnings } = await import("../popup.ts");
 
       (window as any).currentWarnings = [];
       (window as any).warningList = warningList;
 
       renderWarnings();
 
-      expect(warningList.querySelector('.empty-state')).toBeTruthy();
+      expect(warningList.querySelector(".empty-state")).toBeTruthy();
     });
 
-    it('should render warning with timestamp', async () => {
-      const { renderWarnings } = await import('../popup.ts');
+    it("should render warning with timestamp", async () => {
+      const { renderWarnings } = await import("../popup.ts");
 
       const mockWarnings = [
-        { message: 'tatami-a11y: focus-trap issue', source: 'content.ts:42', timestamp: Date.now() },
+        {
+          message: "tatami-a11y: focus-trap issue",
+          source: "content.ts:42",
+          timestamp: Date.now(),
+        },
       ];
 
       (window as any).currentWarnings = mockWarnings;
@@ -199,155 +238,165 @@ describe('Popup Unit Tests', () => {
 
       renderWarnings();
 
-      expect(warningList.querySelector('.component-item')).toBeTruthy();
-      expect(warningList.querySelector('.violation-count')?.textContent).toMatch(/\d{1,2}:\d{2}/);
+      expect(warningList.querySelector(".component-item")).toBeTruthy();
+      expect(warningList.querySelector(".violation-count")?.textContent).toMatch(/\d{1,2}:\d{2}/);
     });
   });
 
-  describe('escapeHtml', () => {
-    it('should escape HTML characters', async () => {
-      const { escapeHtml } = await import('../popup.ts');
+  describe("escapeHtml", () => {
+    it("should escape HTML characters", async () => {
+      const { escapeHtml } = await import("../popup.ts");
 
-      const amp = ['&', 'amp;'].join('');
-      const lt = ['&', 'lt;'].join('');
-      const gt = ['&', 'gt;'].join('');
-      const quot = ['&', 'quot;'].join('');
-      const apos = ['&', '#39;'].join('');
+      const amp = ["&", "amp;"].join("");
+      const lt = ["&", "lt;"].join("");
+      const gt = ["&", "gt;"].join("");
+      const quot = ["&", "quot;"].join("");
+      const apos = ["&", "#39;"].join("");
 
-      expect(escapeHtml('<script>')).toBe(`${lt}script${gt}`);
+      expect(escapeHtml("<script>")).toBe(`${lt}script${gt}`);
       expect(escapeHtml('"quoted"')).toBe(`${quot}quoted${quot}`);
       expect(escapeHtml("'single'")).toBe(`${apos}single${apos}`);
-      expect(escapeHtml('Tom & Jerry')).toBe(`Tom ${amp} Jerry`);
+      expect(escapeHtml("Tom & Jerry")).toBe(`Tom ${amp} Jerry`);
     });
   });
 
-  describe('copyFixSnippet', () => {
-    it('should copy snippet to clipboard', async () => {
-      const { copyFixSnippet } = await import('../popup.ts');
+  describe("copyFixSnippet", () => {
+    it("should copy snippet to clipboard", async () => {
+      const { copyFixSnippet } = await import("../popup.ts");
 
       const writeTextMock = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, 'clipboard', {
+      Object.defineProperty(navigator, "clipboard", {
         value: { writeText: writeTextMock },
         configurable: true,
       });
 
       const violation = {
-        id: 'color-contrast',
-        impact: 'serious',
-        description: 'Contrast issue',
-        help: 'Fix contrast',
-        helpUrl: 'https://example.com',
-        nodes: [{ target: ['div'], html: '<div>Text</div>' }],
+        id: "color-contrast",
+        impact: "serious",
+        description: "Contrast issue",
+        help: "Fix contrast",
+        helpUrl: "https://example.com",
+        nodes: [{ target: ["div"], html: "<div>Text</div>" }],
       };
 
       await copyFixSnippet(violation);
 
       expect(navigator.clipboard.writeText).toHaveBeenCalled();
       const snippet = (navigator.clipboard.writeText as vi.Mock).mock.calls[0][0];
-      expect(snippet).toContain('color-contrast');
+      expect(snippet).toContain("color-contrast");
     });
   });
 
-  describe('generateFixSnippet', () => {
-    it('should generate snippet for known violation', async () => {
-      const { generateFixSnippet } = await import('../popup.ts');
+  describe("generateFixSnippet", () => {
+    it("should generate snippet for known violation", async () => {
+      const { generateFixSnippet } = await import("../popup.ts");
 
       const violation = {
-        id: 'color-contrast',
-        impact: 'serious',
-        description: 'Contrast issue',
-        help: 'Fix contrast',
-        helpUrl: 'https://example.com',
-        nodes: [{ target: ['div'], html: '<div>Text</div>' }],
+        id: "color-contrast",
+        impact: "serious",
+        description: "Contrast issue",
+        help: "Fix contrast",
+        helpUrl: "https://example.com",
+        nodes: [{ target: ["div"], html: "<div>Text</div>" }],
       };
 
       const snippet = generateFixSnippet(violation);
-      expect(snippet).toContain('color-contrast');
-      expect(snippet).toContain('4.5:1');
+      expect(snippet).toContain("color-contrast");
+      expect(snippet).toContain("4.5:1");
     });
 
-    it('should generate fallback for unknown violation', async () => {
-      const { generateFixSnippet } = await import('../popup.ts');
+    it("should generate fallback for unknown violation", async () => {
+      const { generateFixSnippet } = await import("../popup.ts");
 
       const violation = {
-        id: 'unknown-rule',
-        impact: 'minor',
-        description: 'Unknown',
-        help: 'Unknown help',
-        helpUrl: 'https://example.com',
+        id: "unknown-rule",
+        impact: "minor",
+        description: "Unknown",
+        help: "Unknown help",
+        helpUrl: "https://example.com",
         nodes: [],
       };
 
       const snippet = generateFixSnippet(violation);
-      expect(snippet).toContain('unknown-rule');
-      expect(snippet).toContain('TODO');
+      expect(snippet).toContain("unknown-rule");
+      expect(snippet).toContain("TODO");
     });
   });
 
-  describe('inspectElement', () => {
-    it('should send INSPECT_ELEMENT message and close window', async () => {
-      const { inspectElement } = await import('../popup.ts');
+  describe("inspectElement", () => {
+    it("should send INSPECT_ELEMENT message and close window", async () => {
+      const { inspectElement } = await import("../popup.ts");
 
       chrome.runtime.sendMessage = vi.fn();
       window.close = vi.fn();
 
-      inspectElement('#test-selector');
+      inspectElement("#test-selector");
 
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
-        type: 'INSPECT_ELEMENT',
-        selector: '#test-selector',
+        type: "INSPECT_ELEMENT",
+        selector: "#test-selector",
       });
       expect(window.close).toHaveBeenCalled();
     });
   });
 
-  describe('WARNING_INTERCEPTED message handling', () => {
-    it('should add warning to list and re-render', async () => {
-      const { renderWarnings } = await import('../popup.ts');
-
+  describe("WARNING_INTERCEPTED message handling", () => {
+    it("should add warning to list and re-render", async () => {
       // Mock the message listener setup
-      const mockWarning = { message: 'tatami-a11y: test', source: 'test.ts:1', timestamp: Date.now() };
+      const mockWarning = {
+        message: "tatami-a11y: test",
+        source: "test.ts:1",
+        timestamp: Date.now(),
+      };
 
       (window as any).currentWarnings = [];
       (window as any).warningList = warningList;
 
       // Simulate message
-      chrome.runtime.onMessage.listeners[0]?.({ type: 'WARNING_INTERCEPTED', warning: mockWarning });
+      chrome.runtime.onMessage.listeners[0]?.({
+        type: "WARNING_INTERCEPTED",
+        warning: mockWarning,
+      });
 
       expect((window as any).currentWarnings).toHaveLength(1);
     });
 
-    it('should limit warnings to 50', async () => {
-      const { renderWarnings } = await import('../popup.ts');
-
-      (window as any).currentWarnings = Array(51).fill({ message: 'test', source: 'test', timestamp: Date.now() });
+    it("should limit warnings to 50", async () => {
+      (window as any).currentWarnings = Array(51).fill({
+        message: "test",
+        source: "test",
+        timestamp: Date.now(),
+      });
       (window as any).warningList = warningList;
 
-      chrome.runtime.onMessage.listeners[0]?.({ type: 'WARNING_INTERCEPTED', warning: { message: 'new', source: 'test', timestamp: Date.now() } });
+      chrome.runtime.onMessage.listeners[0]?.({
+        type: "WARNING_INTERCEPTED",
+        warning: { message: "new", source: "test", timestamp: Date.now() },
+      });
 
       expect((window as any).currentWarnings.length).toBeLessThanOrEqual(50);
     });
   });
 
-  describe('DOMContentLoaded initialization', () => {
-    it('should call triggerScan on DOMContentLoaded', async () => {
-      await import('../popup.ts');
+  describe("DOMContentLoaded initialization", () => {
+    it("should call triggerScan on DOMContentLoaded", async () => {
+      await import("../popup.ts");
 
       chrome.runtime.sendMessage.mockClear();
 
-      document.dispatchEvent(new Event('DOMContentLoaded'));
+      document.dispatchEvent(new Event("DOMContentLoaded"));
 
       await vi.waitFor(() => {
         expect(chrome.runtime.sendMessage).toHaveBeenCalled();
       });
     });
 
-    it('should observe DOM mutations for new components', async () => {
-      await import('../popup.ts');
+    it("should observe DOM mutations for new components", async () => {
+      await import("../popup.ts");
 
       (window as any).currentResults = [];
 
-      document.dispatchEvent(new Event('DOMContentLoaded'));
+      document.dispatchEvent(new Event("DOMContentLoaded"));
 
       // Wait for the initial scan to flush before checking the observer
       await vi.waitFor(() => {
@@ -356,8 +405,8 @@ describe('Popup Unit Tests', () => {
       chrome.runtime.sendMessage.mockClear();
 
       // Add a component
-      const component = document.createElement('div');
-      component.setAttribute('data-tatami-component', 'accordion');
+      const component = document.createElement("div");
+      component.setAttribute("data-tatami-component", "accordion");
       document.body.appendChild(component);
 
       // MutationObserver should trigger scan

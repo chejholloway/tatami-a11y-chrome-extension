@@ -7,7 +7,7 @@ interface ScanResult {
 
 interface AxeViolation {
   id: string;
-  impact: 'critical' | 'serious' | 'moderate' | 'minor';
+  impact: "critical" | "serious" | "moderate" | "minor";
   description: string;
   help: string;
   helpUrl: string;
@@ -17,13 +17,6 @@ interface AxeViolation {
   }>;
 }
 
-interface AxeRunOptions {
-  runOnly?: {
-    type: 'tag' | 'rule';
-    values: Array<string>;
-  };
-}
-
 interface AxeNodeResult {
   target: Array<string>;
   html: string;
@@ -31,7 +24,7 @@ interface AxeNodeResult {
 
 interface AxeViolationResult {
   id: string;
-  impact: 'critical' | 'serious' | 'moderate' | 'minor' | null;
+  impact: "critical" | "serious" | "moderate" | "minor" | null;
   description: string;
   help: string;
   helpUrl: string;
@@ -51,9 +44,9 @@ const scanPage = async (): Promise<Array<ScanResult>> => {
   isScanning = true;
 
   try {
-    const components = document.querySelectorAll('[data-tatami-component]');
+    const components = document.querySelectorAll("[data-tatami-component]");
     const scanPromises = Array.from(components).map(async (element) => {
-      const componentName = element.getAttribute('data-tatami-component');
+      const componentName = element.getAttribute("data-tatami-component");
       if (!componentName) return null;
       const violations = await runAxeCheck(element);
       return {
@@ -65,7 +58,7 @@ const scanPage = async (): Promise<Array<ScanResult>> => {
     });
 
     const results = (await Promise.all(scanPromises)).filter(
-      (result): result is ScanResult => result !== null
+      (result): result is ScanResult => result !== null,
     );
 
     scanResults = results;
@@ -77,21 +70,26 @@ const scanPage = async (): Promise<Array<ScanResult>> => {
 
 async function runAxeCheck(element: Element): Promise<Array<AxeViolation>> {
   try {
-    const axe = await import('axe-core');
+    const axe = await import("axe-core");
     const results: AxeResults = await axe.default.run(element, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
+      runOnly: {
+        type: "tag",
+        values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"],
+      },
     });
-    return results.violations.map((violation): AxeViolation => ({
-      id: violation.id,
-      impact: violation.impact || 'minor',
-      description: violation.description,
-      help: violation.help,
-      helpUrl: violation.helpUrl,
-      nodes: violation.nodes.map((node) => ({
-        target: node.target,
-        html: node.html,
-      })),
-    }));
+    return results.violations.map(
+      (violation): AxeViolation => ({
+        id: violation.id,
+        impact: violation.impact || "minor",
+        description: violation.description,
+        help: violation.help,
+        helpUrl: violation.helpUrl,
+        nodes: violation.nodes.map((node) => ({
+          target: node.target,
+          html: node.html,
+        })),
+      }),
+    );
   } catch {
     return [];
   }
@@ -99,11 +97,14 @@ async function runAxeCheck(element: Element): Promise<Array<AxeViolation>> {
 
 function buildSelectorPart(element: Element): string {
   let selectorPart = element.tagName.toLowerCase();
-  if (element.className && typeof element.className === 'string') {
-    const classes = element.className.trim().split(/\s+/).filter((className) => className);
-    if (classes.length) selectorPart += '.' + classes.join('.');
+  if (element.className && typeof element.className === "string") {
+    const classes = element.className
+      .trim()
+      .split(/\s+/)
+      .filter((className) => className);
+    if (classes.length) selectorPart += "." + classes.join(".");
   }
-  const tatamiAttribute = element.getAttribute('data-tatami-component');
+  const tatamiAttribute = element.getAttribute("data-tatami-component");
   if (tatamiAttribute) {
     selectorPart += `[data-tatami-component="${tatamiAttribute}"]`;
   }
@@ -118,11 +119,11 @@ function collectAncestorSelectors(element: Element | null): Array<string> {
 
 function getUniqueSelector(element: Element): string {
   if (element.id) return `#${element.id}`;
-  return collectAncestorSelectors(element).join(' > ');
+  return collectAncestorSelectors(element).join(" > ");
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message.type === 'GET_SCAN_RESULTS') {
+  if (message.type === "GET_SCAN_RESULTS") {
     scanPage().then((results) => {
       sendResponse({
         success: true,
@@ -137,8 +138,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 });
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', scanPage);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", scanPage);
 } else {
   scanPage();
 }

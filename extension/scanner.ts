@@ -69,7 +69,7 @@ interface AxeResults {
   violations: Array<AxeViolationResult>;
 }
 
-const componentClasses = {
+const _componentClasses = {
   accordion: Accordion,
   carousel: Carousel,
   combobox: Combobox,
@@ -147,14 +147,6 @@ export async function runAxeCheck(element: Element): Promise<Array<AxeViolation>
   } catch {
     return [];
   }
-}
-
-interface ContainerInfo {
-  container?: Element;
-}
-
-function hasContainer(value: unknown): value is ContainerInfo {
-  return value !== null && typeof value === "object" && Object.hasOwn(value, "container");
 }
 
 export function findTatamiInstances(element: Element): Map<string, unknown> {

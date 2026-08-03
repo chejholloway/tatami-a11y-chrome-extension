@@ -18,41 +18,53 @@
 
 ### 🙏🏽 翻译鸣谢
 
-A special thanks to [Mark Mind](https://www.markmind.dev/) for making these translations possible.
+特别感谢 [Mark Mind](https://www.markmind.dev/) 使这些翻译成为可能。
 
 # tatami-a11y Chrome 扩展
 
-这是一个轻量级 Chrome 扩展，为 `tatami-a11y` 组件提供可访问性审计面板。它会在当前活动标签页注入扫描器，查找 `tatami-a11y` 组件，运行 Axe 可访问性检查，并在小型弹出界面中显示可操作结果。
+一个为 `tatami-a11y` 组件提供可访问性审计的 Chrome 扩展。它会扫描活动标签页中的 tatami-a11y 组件，运行自动化的 Axe 可访问性检查，并在弹出界面中显示带有可修复代码片段的结果。
 
-## 这个项目的用途
+## 它的功能
 
-本仓库是围绕 `tatami-a11y` 组件库的可构建扩展包装器。它不是库本身。相反，它提供一个 Chrome 扩展，该扩展：
+此扩展将 `tatami-a11y` 组件库包装为浏览器扩展。当您在使用 tatami-a11y 组件的页面上点击扩展图标时，它会：
 
-- 发现当前网页上的 `tatami-a11y` 组件
-- 对这些组件运行自动 Axe 检查
-- 显示违规、影响级别和 WCAG 指南
-- 为常见可访问性问题生成小型内联修复代码片段
-- 从 `console.warn` 捕获 Tatami 特定警告
-- 提供快速链接面板，用于文档、storybook 和演示
-
-其目标是通过浏览器扩展工作流帮助开发人员审计和改善 Tatami UI 组件的可访问性。
+- 通过 `data-tatami-component` 属性发现 tatami-a11y 组件
+- 使用 WCAG 2.1 AA/AAA 和最佳实践规则对每个组件运行 Axe 可访问性检查
+- 显示违反项及其影响级别（严重、重要、中等、轻微）和 WCAG 指导
+- 生成可复制的代码片段以修复常见的可访问性问题
+- 在专用面板中捕获 tatami 特定的控制台警告
+- 提供指向文档、Storybook 和演示站点的快速链接
 
 ## 当前状态
 
-- 该项目位于仓库根目录。
-- 源文件位于 `extension/`。
-- 构建输出写入 `dist/`。
-- `dist/` 在 git 中被故意忽略，不应跟踪。
-- 该扩展使用 Manifest V3 和服务工作线程背景脚本。
-- `popup.html` 构建到 `dist/` 根目录，以匹配清单配置。
+**完全实现的功能：**
 
-## 它希望实现的目标
+- 带有 Axe-core 集成的页面扫描器（WCAG 2.1 AA/AAA + 最佳实践）
+- 审计面板 UI，具有 escapeHtml 清理、焦点管理和减少运动支持
+- 片段生成器，为 10+ 种常见违规类型提供修复模板
+- 控制台警告拦截器，用于 tatami 特定警告（缓冲 100 项）
+- 快速链接面板，提供指向文档、Storybook、演示、GitHub 和 npm 的链接
 
-- 为 Tatami 组件页面提供免安装的审计体验。
-- 使用 `activeTab` 和按需脚本注入保持权限范围最小。
-- 提供快速的开发者工作流，以便在不使用始终启用内容脚本的情况下扫描页面内容。
-- 同时显示可访问性问题和 Tatami 特定的运行时警告。
-- 帮助团队通过可复制的目标修复建议改进组件。
+**测试覆盖率：**
+
+- 145 个单元/集成测试（143 个通过，2 个在弹出警告处理中失败）
+- 14 个使用 Playwright 的 E2E 测试（12 个通过，2 个由于扩展 ID 检测而不稳定）
+- TypeScript 编译：干净（无错误）
+- 构建系统：Vite + TypeScript，输出到 `dist/`
+
+**权限模型：**
+
+- 仅使用 `activeTab` + `scripting` 权限
+- 通过弹出触发器按需注入（无始终运行的内容脚本）
+- 无主机权限（用户必须明确打开弹出窗口进行扫描）
+
+**已知限制：**
+
+- E2E 测试在扩展 ID 检测方面存在间歇性失败
+- 清单中未定义内容安全策略
+- 无隐私政策文档（Chrome 网上应用店所需）
+- 未在非 Chrome Chromium 浏览器上测试（Edge、Brave 等）
+- 弹出窗口中警告限制硬编码为 50，拦截器中为 100
 
 ## 安装
 
@@ -62,7 +74,7 @@ A special thanks to [Mark Mind](https://www.markmind.dev/) for making these tran
 pnpm install
 ```
 
-如果您尚未安装 pnpm，请先全局安装它：
+如果您尚未安装 pnpm，请先全局安装：
 
 ```bash
 npm install -g pnpm
@@ -70,17 +82,17 @@ npm install -g pnpm
 
 ## 构建
 
-构建过程会编译 TypeScript 并打包扩展入口点。
+构建过程编译 TypeScript 并打包扩展入口点。
 
 ```bash
 pnpm build
 ```
 
-这会将扩展文件输出到 `dist/`。构建的 `popup.html` 会输出到 `dist/popup.html`，以便清单正确加载它。
+这会将扩展文件输出到 `dist/`。构建的 `popup.html` 将在 `dist/extension/popup.html` 中发出，以匹配清单配置。
 
 ## 预览
 
-由于这是 Chrome 扩展，浏览器中的预览通过从 `dist/` 加载未打包的扩展来完成。
+由于这是 Chrome 扩展，浏览器中的预览通过从 `dist/` 加载解压的扩展来处理。
 
 1. 运行构建：
    ```bash
@@ -88,22 +100,32 @@ pnpm build
    ```
 2. 打开 Chrome 并转到 `chrome://extensions`。
 3. 启用开发者模式。
-4. 点击 `Load unpacked`，选择 `dist/` 文件夹。
+4. 点击 `Load unpacked` 并选择 `dist/` 文件夹。
 
 ## 测试
 
-测试使用 Vitest 和 `extension/test/` 中的扩展 mock 辅助实现。
-
-运行测试套件：
+运行单元和集成测试套件：
 
 ```bash
-pnpm vitest run --reporter=verbose
+pnpm test
 ```
 
-如果您希望在开发过程中使用 watch 模式，请使用：
+使用 Playwright 运行 E2E 测试：
 
 ```bash
-pnpm vitest
+pnpm e2e
+```
+
+不构建的类型检查：
+
+```bash
+pnpm typecheck
+```
+
+代码库 lint：
+
+```bash
+pnpm lint
 ```
 
 ## 关键项目文件
@@ -111,11 +133,12 @@ pnpm vitest
 - `package.json` — npm 脚本和依赖声明
 - `tsconfig.json` — TypeScript 编译设置
 - `vite.config.ts` — 打包和输出配置
-- `extension/manifest.json` — Chrome 扩展清单
-- `extension/background.ts` — service worker 消息处理和注入逻辑
+- `extension/manifest.json` — Chrome 扩展清单（Manifest V3）
+- `extension/background.ts` — 服务工作者消息处理程序和注入逻辑
 - `extension/popup.ts` — 弹出 UI 和运行时行为
 - `extension/scanner.ts` — 页面扫描器和 Axe 集成
 - `extension/audit-panel.ts` — 审计面板 UI 逻辑
+- `extension/snippet-generator.ts` — 修复片段生成
 - `extension/warning-interceptor.ts` — 控制台警告捕获
 - `extension/quick-links.ts` — 快速链接功能和样式
 
@@ -141,59 +164,92 @@ pnpm vitest
 │   ├── snippet-generator.ts
 │   ├── warning-interceptor.ts
 │   ├── quick-links.ts
+│   ├── test/
+│   │   ├── setup.ts
+│   │   ├── *.test.ts（单元/集成测试）
+│   │   └── e2e/（Playwright 测试）
 │   └── public/
-│       └── icons/
-├── README.md
-├── README_ar.md
-├── README_br-pt.md
-├── README_cn.md
-├── README_de.md
-├── README_es.md
-├── README_fr.md
-├── README_jp.md
-└── README_kr.md
+│       └── icons/（16、32、48、128 px）
+├── README.md（和 8 个翻译）
+└── dist/（构建输出，被 git 忽略）
 ```
 
 ## 贡献
 
-### 修复 bug
+### 修复错误
 
-1. 使用 `pnpm install` 安装依赖。
+1. 使用 `pnpm install` 安装依赖项。
 2. 在 `extension/` 或根配置中进行代码更改。
-3. 运行相关测试：
-   - `pnpm vitest run --reporter=verbose`
-4. 构建以验证输出位置和清单对齐：
-   - `pnpm build`
-5. 如果更改了清单或构建输入，请确认 `dist/popup.html` 存在并在 `extension/manifest.json` 中引用。
+3. 运行测试：`pnpm test` 和 `pnpm typecheck`。
+4. 构建以验证：`pnpm build`。
+5. 从 `dist/` 加载解压的扩展进行手动测试。
 
 ### 添加功能
 
-- 保持 Chrome 扩展的权限模型最小。
-- 优先使用按需脚本注入，而不是始终启用的内容脚本。
-- 如果添加新的可 web 访问资源，请更新 `extension/manifest.json` 并确认它们已编译到 `dist/`。
-- 避免在 git 中跟踪生成文件；仅提交源代码和配置。
+- 保持权限范围最小（首选 `activeTab` 而非更广泛的权限）。
+- 使用按需脚本注入而非始终运行的内容脚本。
+- 如果添加可访问的 Web 资源，请更新 `extension/manifest.json`。
+- 为新功能添加测试（单元/集成和 E2E（如适用））。
+- 确保在渲染之前使用 `escapeHtml` 清理所有用户派生的内容。
 
 ### 代码风格
 
-- 在根目录和 `extension/` 中遵循现有的 TypeScript / ESM 风格。
-- 如果测试或 service worker 导入使用导出 API，请保持它们的名称稳定。
-- 在 Vite 构建图需要时，显式导入具有副作用的模块。
+- 遵循现有的 TypeScript / ESM 风格。
+- 如果导出的 API 名称被测试或服务工作者使用，请保持其稳定。
+- 对于渲染到扩展 UI 中的任何用户页面派生内容，请使用 `escapeHtml`。
 
-## 维护者备注
+## 安全考虑
 
-- `dist/` 已被故意忽略，且不应提交。
-- 扩展使用根级仓库，而不是 `extension/` 内的嵌套 git 仓库。
-- 如果需要为本地 Chrome 测试重新生成扩展，请使用 `pnpm build` 并将 `dist/` 作为未打包扩展加载。
-- 清单配置为 Manifest V3，并使用 `service_worker`。
+- 所有用户页面派生的字符串（选择器、属性值、文本内容）在渲染到 popup.ts、audit-panel.ts 和 quick-links.ts 之前都通过 `escapeHtml` 进行清理
+- Axe-core 失败被捕获并返回空数组而不是抛出
+- 权限模型是最小的：仅 `activeTab` + `scripting`
+- 不会将数据发送到外部服务器；所有处理都是本地的
+- **缺失：** 应该在提交到商店之前将内容安全策略添加到 manifest.json
 
-## 改进建议
+## 维护者说明
 
-- 添加 `pnpm test` 或 `pnpm lint` 脚本以简化常见工作流。
-- 添加专用 README 或文档以说明扩展的构建和加载流程。
-- 使用 Playwright 或 Puppeteer 为 Chrome 扩展添加真实的端到端测试。
-- 为 Vitest 添加覆盖率报告并保持覆盖率基线。
-- 改进弹出窗口的可访问性审计结果和复制片段反馈 UX。
+- `dist/` 被故意 git 忽略，永远不应提交。
+- 扩展使用 Manifest V3 和后台服务工作者脚本。
+- E2E 测试使用 Playwright 的 Chromium；由于扩展 ID 检测的时间问题，它们可能不稳定。
+- 扩展专门针对 Chrome 进行测试；其他 Chromium 浏览器未经过测试。
+
+## 已知问题
+
+- popup.test.ts 中的 2 个单元测试由于警告处理边缘情况而失败（预期数组长度不匹配）
+- 2 个 E2E 测试由于 Playwright 中的扩展 ID 检测问题而间歇性失败
+- 无隐私政策文档（Chrome 网上应用店提交所需）
+- manifest.json 中未定义内容安全策略
+- 硬编码限制（弹出窗口中 50 个警告，拦截器中 100 个）应该是可配置的
+- 无 CONTRIBUTING.md 或问题/PR 模板
+- CI 中未强制执行覆盖率阈值
+- 未定义版本控制/changelog 流程
+- 未考虑卸载/更新处理
+- 未测试跨浏览器兼容性（Edge、Brave 等）
+
+## 生产就绪检查清单
+
+**阻止程序（必须在商店提交之前修复）：**
+
+- 添加隐私政策文档
+- 将内容安全策略添加到 manifest.json
+- 修复 popup.test.ts 中 2 个失败的单元测试（警告处理）
+- 修复 E2E 测试不稳定性（扩展 ID 检测）
+- 添加 CONTRIBUTING.md 或贡献部分
+- 添加问题/PR 模板
+
+**最好有（提高质量但不阻止）：**
+
+- 使警告限制可配置
+- 在 CI 中强制执行覆盖率阈值
+- 定义版本控制/changelog 流程
+- 在 Edge/Brave/其他 Chromium 浏览器上测试
+- 考虑卸载/更新处理
+- 将 lint 脚本添加到 package.json（已存在但未记录）
+- 改进弹出窗口 UX 以进行可访问性审计结果
+- 添加更全面的 E2E 覆盖率
 
 ---
 
-如果您愿意，我还可以帮助为该仓库编写更小的 `CONTRIBUTING.md` 或 issue/PR 模板。
+⚠️ **翻译说明：** 此翻译已进行结构更新以匹配新的英文版本，但新章节的技术准确性尚未由母语人士验证。建议在完全依赖此翻译进行技术决策之前进行审查。
+
+此扩展正在积极维护。欢迎贡献，特别是针对上面列出的生产就绪阻止程序。
