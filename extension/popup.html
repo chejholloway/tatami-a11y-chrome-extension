@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tatami-a11y Accessibility Audit</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font: 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      width: 380px;
+      min-height: 400px;
+      background: #fff;
+      color: #1a1a1a;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid #e5e5e5;
+      background: #fafafa;
+    }
+    .logo {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 700; font-size: 14px;
+    }
+    h1 { font-size: 14px; font-weight: 600; color: #111; }
+    .status { flex: 1; text-align: right; font-size: 12px; color: #666; }
+    .status.scanning { color: #2563eb; }
+    .status.ready { color: #16a34a; }
+    .status.error { color: #dc2626; }
+
+    main { padding: 12px 16px; }
+    .section { margin-bottom: 16px; }
+    .section-title {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.5px; color: #666; margin-bottom: 8px;
+    }
+
+    .component-list { max-height: 280px; overflow-y: auto; }
+    .component-item {
+      border: 1px solid #e5e5e5;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #fafafa;
+    }
+    .component-header {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .component-name {
+      font-weight: 600; font-size: 12px;
+      background: #e0e7ff; color: #3730a3;
+      padding: 2px 8px; border-radius: 4px;
+    }
+    .violation-count {
+      font-size: 11px; padding: 2px 6px; border-radius: 3px;
+      font-weight: 500;
+    }
+    .violation-count.critical { background: #fef2f2; color: #dc2626; }
+    .violation-count.serious { background: #fff7ed; color: #ea580c; }
+    .violation-count.moderate { background: #fefce8; color: #ca8a04; }
+    .violation-count.minor { background: #f0fdf4; color: #16a34a; }
+    .violation-count.none { background: #f0fdf4; color: #16a34a; }
+
+    .violations { margin-top: 8px; padding-left: 8px; border-left: 2px solid #e5e5e5; }
+    .violation {
+      font-size: 11px; color: #444; margin-bottom: 4px;
+      padding: 6px 8px; background: white; border-radius: 4px;
+      border: 1px solid #f0f0f0;
+    }
+    .violation .impact-badge {
+      font-size: 9px; font-weight: 600; padding: 1px 4px;
+      border-radius: 2px; margin-right: 6px; text-transform: uppercase;
+    }
+    .impact-badge.critical { background: #fef2f2; color: #dc2626; }
+    .impact-badge.serious { background: #fff7ed; color: #ea580c; }
+    .impact-badge.moderate { background: #fefce8; color: #ca8a04; }
+    .impact-badge.minor { background: #f0fdf4; color: #16a34a; }
+
+    .violation-desc { font-weight: 500; }
+    .violation-help { color: #666; margin-top: 2px; }
+    .violation-actions { margin-top: 6px; display: flex; gap: 6px; }
+    .btn {
+      font-size: 10px; padding: 4px 8px; border-radius: 3px;
+      border: none; cursor: pointer; font-weight: 500;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-secondary { background: #e5e7eb; color: #374151; }
+    .btn-ghost { background: transparent; color: #2563eb; padding: 2px 6px; }
+
+    .empty-state {
+      text-align: center; padding: 32px 16px; color: #999; font-size: 12px;
+    }
+    .empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+    footer {
+      border-top: 1px solid #e5e5e5;
+      padding: 12px 16px;
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .link-btn {
+      font-size: 11px; color: #2563eb; text-decoration: none;
+      padding: 6px 10px; border: 1px solid #dbeafe;
+      border-radius: 4px; background: #eff6ff;
+      transition: background 0.15s;
+    }
+    .link-btn:hover { background: #dbeafe; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">TA</div>
+    <h1>tatami-a11y Audit</h1>
+    <span class="status" id="status">Ready</span>
+  </header>
+  <main>
+    <div class="section">
+      <div class="section-title">Components Found</div>
+      <div class="component-list" id="componentList">
+        <div class="empty-state" id="emptyState">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+          <div>No tatami-a11y components detected</div>
+          <div style="margin-top: 4px; font-size: 11px;">Click "Scan Page" to check again</div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Console Warnings</div>
+      <div class="component-list" id="warningList">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            <path d="M12 17h.01"/>
+          </svg>
+          <div>No warnings intercepted</div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <a class="link-btn" href="https://tatami-a11y-storybook.surge.sh" target="_blank">Storybook</a>
+    <a class="link-btn" href="https://tatami-a11y-docs.surge.sh" target="_blank">Docs</a>
+    <a class="link-btn" href="https://tatami-a11y-demo.surge.sh" target="_blank">Demo</a>
+    <a class="link-btn" href="https://tatami-a11y-astro.surge.sh" target="_blank">Astro Demo</a>
+  </footer>
+  <script type="module" src="./popup.ts"></script>
+</body>
+</html>

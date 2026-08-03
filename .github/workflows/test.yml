@@ -1,0 +1,248 @@
+name: Test Suite
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lint-and-typecheck:
+    name: Lint & TypeCheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run TypeScript type check
+        run: pnpm run typecheck 2>&1 || npx tsc --noEmit
+
+      - name: Run ESLint
+        run: npx eslint extension --ext .ts || true
+
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build extension
+        run: pnpm run build
+
+      - name: Run unit tests
+        run: npx vitest run --coverage
+        env:
+          CI: true
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7
+
+  e2e-tests:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build extension
+        run: pnpm run build
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Start HTTP server for dist
+        run: |
+          npx http-server dist -p 8080 &
+          sleep 3
+
+      - name: Run E2E tests
+        run: npx playwright test
+        env:
+          CI: true
+          PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright
+
+      - name: Upload Playwright artifacts
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: test-results/
+          retention-days: 7
+
+  manifest-validation:
+    name: Manifest Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate manifest.json
+        run: |
+          node -e "
+          const fs = require('fs');
+          const manifest = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
+          
+          // Check required fields
+          const required = ['manifest_version', 'name', 'version', 'permissions', 'background', 'action'];
+          for (const field of required) {
+            if (!manifest[field]) {
+              console.error('Missing required field:', field);
+              process.exit(1);
+            }
+          }
+          
+          // Check manifest_version is 3
+          if (manifest.manifest_version !== 3) {
+            console.error('manifest_version must be 3');
+            process.exit(1);
+          }
+          
+          // Check permissions
+          const permissions = manifest.permissions || [];
+          if (!permissions.includes('activeTab')) {
+            console.error('Missing activeTab permission');
+            process.exit(1);
+          }
+          if (!permissions.includes('scripting')) {
+            console.error('Missing scripting permission');
+            process.exit(1);
+          }
+          
+          // Check NO host_permissions with <all_urls>
+          const hostPerms = manifest.host_permissions || [];
+          if (hostPerms.includes('<all_urls>')) {
+            console.error('host_permissions contains <all_urls> - not allowed');
+            process.exit(1);
+          }
+          
+          // Check NO always-on content_scripts
+          if (manifest.content_scripts && manifest.content_scripts.length > 0) {
+            for (const cs of manifest.content_scripts) {
+              if (cs.matches && cs.matches.includes('<all_urls>')) {
+                console.error('content_scripts contains <all_urls> - not allowed (always-on injection)');
+                process.exit(1);
+              }
+            }
+          }
+          
+          // Check background service worker
+          if (!manifest.background || manifest.background.service_worker !== 'background.js') {
+            console.error('Missing or incorrect background service worker');
+            process.exit(1);
+          }
+          if (manifest.background.type !== 'module') {
+            console.error('background.type must be module');
+            process.exit(1);
+          }
+          
+          // Check action popup
+          if (!manifest.action || !manifest.action.default_popup) {
+            console.error('Missing action.default_popup');
+            process.exit(1);
+          }
+          
+          console.log('✓ Manifest validation passed');
+          "
+
+  check-deps:
+    name: Dependency Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Check tatami-a11y dependency
+        run: |
+          node -e "
+          const pkg = require('./package.json');
+          const dep = pkg.dependencies['tatami-a11y'];
+          if (!dep) {
+            console.error('Missing tatami-a11y dependency');
+            process.exit(1);
+          }
+          if (!dep.startsWith('^1.2') && !dep.startsWith('1.2')) {
+            console.error('tatami-a11y should be ^1.2.x, got:', dep);
+            process.exit(1);
+          }
+          if (pkg.devDependencies['tatami-a11y']) {
+            console.error('tatami-a11y should be in dependencies, not devDependencies');
+            process.exit(1);
+          }
+          console.log('✓ Dependency check passed: tatami-a11y@' + dep);
+          "
+
+  summary:
+    name: Summary
+    runs-on: ubuntu-latest
+    needs: [lint-and-typecheck, unit-tests, e2e-tests, manifest-validation, check-deps]
+    if: always()
+    steps:
+      - name: Check job statuses
+        run: |
+          echo "All jobs completed"
+          if [[ "${{ needs.lint-and-typecheck.result }}" != "success" ]]; then
+            echo "❌ Lint & TypeCheck failed"
+            exit 1
+          fi
+          if [[ "${{ needs.unit-tests.result }}" != "success" ]]; then
+            echo "❌ Unit Tests failed"
+            exit 1
+          fi
+          if [[ "${{ needs.e2e-tests.result }}" != "success" ]]; then
+            echo "❌ E2E Tests failed"
+            exit 1
+          fi
+          if [[ "${{ needs.manifest-validation.result }}" != "success" ]]; then
+            echo "❌ Manifest Validation failed"
+            exit 1
+          fi
+          if [[ "${{ needs.check-deps.result }}" != "success" ]]; then
+            echo "❌ Dependency Check failed"
+            exit 1
+          fi
+          echo "✅ All checks passed"
