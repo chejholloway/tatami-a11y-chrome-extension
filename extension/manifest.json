@@ -1,6 +1,6 @@
 {
   "name": "Tatami-A11y DevTools Extension",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "manifest_version": 3,
   "description": "Accessibility audit panel and code snippet generator for tatami-a11y components",
   "permissions": ["activeTab", "scripting"],

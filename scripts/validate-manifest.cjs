@@ -42,6 +42,32 @@ if (manifest.content_scripts && manifest.content_scripts.length > 0) {
   }
 }
 
+// Validate web_accessible_resources.
+// Under the on-demand injection model (activeTab + scripting, no declared
+// content_scripts) the injected scripts load their assets on whatever tab the
+// user activated. That target origin is unknown at load time, so web_accessible_resources
+// must declare <all_urls> matches for injection to work on any page. The field is part
+// of the permission-model promise and must be checked like host_permissions/content_scripts.
+const war = manifest.web_accessible_resources;
+if (!Array.isArray(war) || war.length === 0) {
+  console.error('Missing web_accessible_resources - required for on-demand injection');
+  process.exit(1);
+}
+for (const entry of war) {
+  if (!entry || !Array.isArray(entry.resources) || entry.resources.length === 0) {
+    console.error('web_accessible_resources entry must have a non-empty resources array');
+    process.exit(1);
+  }
+  if (!entry.matches || !Array.isArray(entry.matches) || entry.matches.length === 0) {
+    console.error('web_accessible_resources entry must have a non-empty matches array');
+    process.exit(1);
+  }
+  if (!entry.matches.includes('<all_urls>')) {
+    console.error('web_accessible_resources matches must include <all_urls> for on-demand injection on any page');
+    process.exit(1);
+  }
+}
+
 if (!manifest.background || manifest.background.service_worker !== 'background.js') {
   console.error('Missing or incorrect background service worker');
   process.exit(1);

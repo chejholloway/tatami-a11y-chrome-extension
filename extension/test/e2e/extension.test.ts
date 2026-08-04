@@ -1,4 +1,4 @@
-import { test, expect, chromium, Browser, Page } from "@playwright/test";
+import { test, expect, chromium, Page } from "@playwright/test";
 import path from "path";
 import { fileURLToPath } from "url";
 
