@@ -8,13 +8,21 @@ import {
   onReducedMotionChange,
 } from "tatami-a11y";
 
+/**
+ * Configuration for constructing an {@link AuditPanel}. The panel is rendered
+ * inside the provided container and wires optional inspect/copy-fix callbacks
+ * to the extension's devtools messaging.
+ */
 export interface AuditPanelOptions {
   container: HTMLElement;
   onInspect?: (selector: string) => void;
   onCopyFix?: (snippet: string) => void;
 }
 
-interface Violation {
+/**
+ * A single accessibility violation displayed in the audit panel.
+ */
+export interface Violation {
   id: string;
   impact: "critical" | "serious" | "moderate" | "minor";
   description: string;
@@ -23,12 +31,22 @@ interface Violation {
   nodes: Array<{ target: Array<string>; html: string }>;
 }
 
-interface ComponentResult {
+/**
+ * One component's scan summary for display in the audit panel.
+ */
+export interface ComponentResult {
   component: string;
   selector: string;
   violations: Array<Violation>;
 }
 
+/**
+ * An accessible audit-results panel for the DevTools/panel UI. Mounts into a
+ * container as a focus-trapped `role="dialog"`, renders per-component
+ * violations, and exposes "Copy Fix"/"Inspect" actions. Use `setResults` to
+ * feed it a fresh scan and {@link AuditPanel.destroy | destroy()} to tear it
+ * down, releasing the focus trap when the panel closes.
+ */
 export class AuditPanel {
   private container: HTMLElement;
   private onInspect?: (selector: string) => void;
@@ -50,6 +68,12 @@ export class AuditPanel {
     activateFocusTrap(this.container);
   }
 
+  /**
+   * Replaces the displayed results and re-renders. Announces the change via a
+   * live region when the violation count changes.
+   *
+   * @param results - The new per-component scan results to display.
+   */
   setResults(results: Array<ComponentResult>): void {
     const previousLength = this.results.length;
     this.results = results;
@@ -79,6 +103,10 @@ export class AuditPanel {
     });
   }
 
+  /**
+   * Deactivates the focus trap, pops the focus stack and removes any
+   * listeners (e.g. reduced-motion). Call before discarding the panel.
+   */
   public destroy(): void {
     deactivateFocusTrap();
     popFocusStack();

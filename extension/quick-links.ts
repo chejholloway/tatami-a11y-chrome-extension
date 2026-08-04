@@ -1,3 +1,7 @@
+/**
+ * Metadata for a single quick link rendered in the popup's links panel.
+ * `icon` maps to a key in {@link ICONS}; when absent the `book` icon is used.
+ */
 export interface QuickLink {
   id: string;
   label: string;
@@ -6,51 +10,59 @@ export interface QuickLink {
   icon?: string;
 }
 
+/**
+ * The curated set of quick links shown in the popup, pointing to the tatami
+ * storybook, docs, demos and the source repository.
+ */
 export const QUICK_LINKS: Array<QuickLink> = [
   {
-    id: 'storybook',
-    label: 'Storybook',
-    url: 'https://tatami-a11y-storybook.surge.sh',
-    description: 'Interactive component playground with a11y tests',
-    icon: 'storybook',
+    id: "storybook",
+    label: "Storybook",
+    url: "https://tatami-a11y-storybook.surge.sh",
+    description: "Interactive component playground with a11y tests",
+    icon: "storybook",
   },
   {
-    id: 'docs',
-    label: 'Documentation',
-    url: 'https://tatami-a11y-docs.surge.sh',
-    description: 'API reference, guides, and best practices',
-    icon: 'book',
+    id: "docs",
+    label: "Documentation",
+    url: "https://tatami-a11y-docs.surge.sh",
+    description: "API reference, guides, and best practices",
+    icon: "book",
   },
   {
-    id: 'demo',
-    label: 'Live Demo',
-    url: 'https://tatami-a11y-demo.surge.sh',
-    description: 'See all components in action',
-    icon: 'play',
+    id: "demo",
+    label: "Live Demo",
+    url: "https://tatami-a11y-demo.surge.sh",
+    description: "See all components in action",
+    icon: "play",
   },
   {
-    id: 'astro',
-    label: 'Astro Demo',
-    url: 'https://tatami-a11y-astro.surge.sh',
-    description: 'Astro framework integration example',
-    icon: 'astro',
+    id: "astro",
+    label: "Astro Demo",
+    url: "https://tatami-a11y-astro.surge.sh",
+    description: "Astro framework integration example",
+    icon: "astro",
   },
   {
-    id: 'github',
-    label: 'GitHub Repository',
-    url: 'https://github.com/chejholloway/tatami-a11y',
-    description: 'Source code, issues, and contributions',
-    icon: 'github',
+    id: "github",
+    label: "GitHub Repository",
+    url: "https://github.com/chejholloway/tatami-a11y",
+    description: "Source code, issues, and contributions",
+    icon: "github",
   },
   {
-    id: 'npm',
-    label: 'npm Package',
-    url: 'https://www.npmjs.com/package/tatami-a11y',
-    description: 'Install: npm install tatami-a11y',
-    icon: 'npm',
+    id: "npm",
+    label: "npm Package",
+    url: "https://www.npmjs.com/package/tatami-a11y",
+    description: "Install: npm install tatami-a11y",
+    icon: "npm",
   },
 ];
 
+/**
+ * Inline SVG icon markup keyed by icon name. Referenced via a link's `icon`
+ * property and injected as raw HTML by {@link createQuickLinksPanel}.
+ */
 export const ICONS: Record<string, string> = {
   storybook: `<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.5L19.5 9 12 13.5 4.5 9 12 4.5zM5 9.5l7 3.5 7-3.5v7l-7 3.5-7-3.5v-7z"/></svg>`,
   book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 17H20"/><path d="M6.5 17H20"/><path d="M6.5 17v-5.5A2.5 2.5 0 0 1 9 9H20"/></svg>`,
@@ -60,27 +72,39 @@ export const ICONS: Record<string, string> = {
   npm: `<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.521 17.34c-.51.27-1.087.415-1.712.415-.962 0-1.727-.463-2.12-1.195l-1.427 1.283c.715.783 1.704 1.402 2.84 1.402 2.42 0 4.167-1.47 4.78-3.452.143-.47.212-.975.212-1.512 0-1.13-.36-2.015-1.39-2.695l1.485-1.49c-.438-.47-1.008-.79-1.625-.79-.765 0-1.475.23-2.04.78L9.357 7.66c.79-.86 2.08-1.545 3.57-1.545 2.565 0 4.292 1.463 4.785 3.537.16.6.16 1.234 0 1.847-.212.61-.437 1.16-.774 1.675l-1.376 1.388z"/></svg>`,
 };
 
+/**
+ * Builds the quick-links panel DOM element. Each link opens in a new tab with
+ * the external-link affordance and description text from {@link QUICK_LINKS}.
+ *
+ * @returns The assembled panel element, ready to be mounted.
+ */
 export function createQuickLinksPanel(): HTMLElement {
-  const panel = document.createElement('div');
-  panel.className = 'quick-links-panel';
-  panel.innerHTML = QUICK_LINKS.map((link) => `
+  const panel = document.createElement("div");
+  panel.className = "quick-links-panel";
+  panel.innerHTML = QUICK_LINKS.map(
+    (link) => `
     <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="quick-link" title="${escapeHtml(link.description)}">
-      <span class="quick-link-icon">${ICONS[link.icon ?? 'book'] || ''}</span>
+      <span class="quick-link-icon">${ICONS[link.icon ?? "book"] || ""}</span>
       <div class="quick-link-info">
         <span class="quick-link-label">${escapeHtml(link.label)}</span>
         <span class="quick-link-desc">${escapeHtml(link.description)}</span>
       </div>
       <svg class="quick-link-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
     </a>
-  `).join('');
+  `,
+  ).join("");
   return panel;
 }
 
+/**
+ * Injects the quick-links panel stylesheet into the current document. Safe to
+ * call repeatedly; the style element is only added once (keyed by id).
+ */
 export function injectQuickLinksStyles(): void {
-  if (document.getElementById('quick-links-styles')) return;
+  if (document.getElementById("quick-links-styles")) return;
 
-  const style = document.createElement('style');
-  style.id = 'quick-links-styles';
+  const style = document.createElement("style");
+  style.id = "quick-links-styles";
   style.textContent = `
     .quick-links-panel {
       display: flex;
@@ -134,13 +158,19 @@ export function injectQuickLinksStyles(): void {
   document.head.appendChild(style);
 }
 
+/**
+ * Escapes HTML metacharacters in a string so it is safe to embed in markup.
+ *
+ * @param text - The raw string to escape.
+ * @returns The escaped string with `& < > " '` replaced by entities.
+ */
 export function escapeHtml(text: string): string {
   const entities: Record<string, string> = {
-    '&': ['&', 'amp;'].join(''),
-    '<': ['&', 'lt;'].join(''),
-    '>': ['&', 'gt;'].join(''),
-    '"': ['&', 'quot;'].join(''),
-    "'": ['&', '#39;'].join(''),
+    "&": ["&", "amp;"].join(""),
+    "<": ["&", "lt;"].join(""),
+    ">": ["&", "gt;"].join(""),
+    '"': ["&", "quot;"].join(""),
+    "'": ["&", "#39;"].join(""),
   };
   return text.replace(/[&<>"']/g, (char) => entities[char] ?? char);
 }

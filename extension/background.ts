@@ -1,4 +1,7 @@
-type SendResponse = (response?: unknown) => void;
+/**
+ * Callback used to respond to a chrome runtime message sender.
+ */
+export type SendResponse = (response?: unknown) => void;
 
 const handleInjection =
   (fileName: string) =>
@@ -27,6 +30,17 @@ const injectScript =
     return true;
   };
 
+/**
+ * Dispatches incoming extension messages to the appropriate handler:
+ * injects scanner/audit-panel/content scripts into the sender's tab, or
+ * forwards scan-result requests to the content script. Returns `true` when a
+ * message channel stays open for an async response.
+ *
+ * @param message - The runtime message, expected to carry a `type` field.
+ * @param sender - The sender of the message.
+ * @param sendResponse - Callback used to respond to the sender.
+ * @returns Whether the message was handled (and response may be async).
+ */
 export function handleRuntimeMessage(
   message: { type: string },
   sender: chrome.runtime.MessageSender,

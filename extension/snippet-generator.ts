@@ -1,27 +1,37 @@
+/**
+ * A single accessibility violation reported by axe-core, normalized for the
+ * extension. Consumed by {@link generateFixSnippet} to produce remediation
+ * code.
+ */
 export interface Violation {
   id: string;
-  impact: 'critical' | 'serious' | 'moderate' | 'minor';
+  impact: "critical" | "serious" | "moderate" | "minor";
   description: string;
   help: string;
   helpUrl: string;
   nodes: Array<{ target: Array<string>; html: string }>;
 }
 
+/**
+ * A generated remediation snippet for a single violation. The `snippet` is a
+ * copy-paste-ready block of code or markup; `language` tells the UI how to
+ * render it.
+ */
 export interface FixSnippet {
   violationId: string;
   snippet: string;
-  language: 'javascript' | 'typescript' | 'html';
+  language: "javascript" | "typescript" | "html";
   description: string;
 }
 
 const FIX_TEMPLATES: Record<string, (violation: Violation) => FixSnippet> = {
-  'color-contrast': (violation) => ({
+  "color-contrast": (violation) => ({
     violationId: violation.id,
-    language: 'javascript',
-    description: 'Increase color contrast ratio to meet WCAG AA (4.5:1) or AAA (7:1)',
+    language: "javascript",
+    description: "Increase color contrast ratio to meet WCAG AA (4.5:1) or AAA (7:1)",
     snippet: `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
-// Element: ${violation.nodes[0]?.html || 'unknown'}
+// Element: ${violation.nodes[0]?.html || "unknown"}
 
 // Ensure foreground/background contrast >= 4.5:1 (AA) or 7:1 (AAA)
 // Adjust colors to meet requirements
@@ -37,13 +47,13 @@ element.style.backgroundColor = '#1a1a1a'; // Dark background
 // Test with: https://webaim.org/resources/contrastchecker/`,
   }),
 
-  'keyboard': (violation) => ({
+  keyboard: (violation) => ({
     violationId: violation.id,
-    language: 'javascript',
-    description: 'Make interactive element keyboard accessible',
+    language: "javascript",
+    description: "Make interactive element keyboard accessible",
     snippet: `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
-// Element: ${violation.nodes[0]?.html || 'unknown'}
+// Element: ${violation.nodes[0]?.html || "unknown"}
 
 // Make element focusable and operable via keyboard
 
@@ -68,13 +78,13 @@ element.addEventListener('blur', () => {
 });`,
   }),
 
-  'aria-required-attr': (violation) => ({
+  "aria-required-attr": (violation) => ({
     violationId: violation.id,
-    language: 'javascript',
-    description: 'Add required ARIA attribute for accessibility',
+    language: "javascript",
+    description: "Add required ARIA attribute for accessibility",
     snippet: `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
-// Element: ${violation.nodes[0]?.html || 'unknown'}
+// Element: ${violation.nodes[0]?.html || "unknown"}
 
 // Add required ARIA attribute based on element role
 
@@ -91,13 +101,13 @@ element.setAttribute('aria-label', 'Descriptive button label');
 element.setAttribute('aria-labelledby', 'label-element-id');`,
   }),
 
-  'aria-valid-attr': (violation) => ({
+  "aria-valid-attr": (violation) => ({
     violationId: violation.id,
-    language: 'javascript',
-    description: 'Fix invalid ARIA attribute',
+    language: "javascript",
+    description: "Fix invalid ARIA attribute",
     snippet: `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
-// Element: ${violation.nodes[0]?.html || 'unknown'}
+// Element: ${violation.nodes[0]?.html || "unknown"}
 
 // Remove invalid ARIA attribute and add valid one
 
@@ -114,13 +124,13 @@ element.removeAttribute('aria-invalidattr');
 element.setAttribute('aria-expanded', 'false');`,
   }),
 
-  'label': (violation) => ({
+  label: (violation) => ({
     violationId: violation.id,
-    language: 'html',
-    description: 'Associate label with form control',
+    language: "html",
+    description: "Associate label with form control",
     snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Option 1: Wrap label around input (implicit association) -->
 <label>
@@ -140,13 +150,13 @@ element.setAttribute('aria-expanded', 'false');`,
 <input type="email" aria-labelledby="email-label" name="email">`,
   }),
 
-  'heading-order': (violation) => ({
+  "heading-order": (violation) => ({
     violationId: violation.id,
-    language: 'html',
-    description: 'Fix heading hierarchy - no skipped levels',
+    language: "html",
+    description: "Fix heading hierarchy - no skipped levels",
     snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Correct heading hierarchy - never skip levels -->
 <h1>Main page title</h1>
@@ -161,13 +171,13 @@ element.setAttribute('aria-expanded', 'false');`,
 <!-- <h1>Title</h1><h3>Section</h3> -->`,
   }),
 
-  'image-alt': (violation) => ({
+  "image-alt": (violation) => ({
     violationId: violation.id,
-    language: 'html',
-    description: 'Add alt text to images',
+    language: "html",
+    description: "Add alt text to images",
     snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Informative images: descriptive alt -->
 <img src="chart.png" alt="Bar chart showing 40% increase in Q3 sales">
@@ -182,13 +192,13 @@ element.setAttribute('aria-expanded', 'false');`,
 <div id="diagram-desc">Detailed description of the flowchart...</div>`,
   }),
 
-  'landmark-one-main': (violation) => ({
+  "landmark-one-main": (violation) => ({
     violationId: violation.id,
-    language: 'html',
-    description: 'Ensure exactly one main landmark per page',
+    language: "html",
+    description: "Ensure exactly one main landmark per page",
     snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Exactly one <main> per page -->
 <body>
@@ -203,13 +213,13 @@ element.setAttribute('aria-expanded', 'false');`,
 <!-- Remove extra main elements or convert to section/article/aside -->`,
   }),
 
-  'region': (violation) => ({
+  region: (violation) => ({
     violationId: violation.id,
-    language: 'html',
-    description: 'Add landmark region with accessible name',
+    language: "html",
+    description: "Add landmark region with accessible name",
     snippet: `<!-- Fix for: ${violation.id} (${violation.impact}) -->
 <!-- ${violation.help} -->
-<!-- Element: ${violation.nodes[0]?.html || 'unknown'} -->
+<!-- Element: ${violation.nodes[0]?.html || "unknown"} -->
 
 <!-- Add role="region" with aria-label or aria-labelledby -->
 <div role="region" aria-label="Search results">
@@ -224,18 +234,27 @@ element.setAttribute('aria-expanded', 'false');`,
   }),
 };
 
+/**
+ * Builds a remediation snippet for a given violation. Uses a curated template
+ * per known axe rule id; unknown rules fall back to a generic "TODO" snippet
+ * that still embeds the violation details so nothing is lost.
+ *
+ * @param violation - The violation to generate a fix for. `help`, `helpUrl`
+ *   and `nodes[0].html` are surfaced in the snippet for context.
+ * @returns A `FixSnippet` whose `snippet` is always a non-empty string.
+ */
 export function generateFixSnippet(violation: Violation): FixSnippet {
   const generator = FIX_TEMPLATES[violation.id];
   if (generator) return generator(violation);
 
   return {
     violationId: violation.id,
-    language: 'javascript',
+    language: "javascript",
     description: violation.help,
     snippet: `// Fix for: ${violation.id} (${violation.impact})
 // ${violation.help}
 // WCAG Reference: ${violation.helpUrl}
-// Affected element: ${violation.nodes[0]?.html || 'unknown'}
+// Affected element: ${violation.nodes[0]?.html || "unknown"}
 
 // TODO: Implement fix based on violation details
 // 1. Identify the specific accessibility issue
@@ -246,18 +265,25 @@ console.log('Fix needed for:', '${violation.id}');`,
   };
 }
 
+/**
+ * Returns a mapping of every supported axe rule `id` to a sample remediation
+ * snippet, built against a placeholder violation. Useful for listing the
+ * capabilities of the generator in configuration or documentation UIs.
+ *
+ * @returns A record keyed by violation id whose values are code/text snippets.
+ */
 export function getAllFixTemplates(): Record<string, string> {
   return Object.fromEntries(
     Object.entries(FIX_TEMPLATES).map(([id, generator]) => [
       id,
       generator({
         id,
-        impact: 'minor',
-        description: '',
-        help: '',
-        helpUrl: '',
+        impact: "minor",
+        description: "",
+        help: "",
+        helpUrl: "",
         nodes: [],
       }).snippet,
-    ])
+    ]),
   );
 }

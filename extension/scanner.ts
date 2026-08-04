@@ -27,7 +27,12 @@ declare global {
   }
 }
 
-interface ScanResult {
+/**
+ * Result of auditing one tatami-a11y component on the page: the component
+ * name, a unique selector, the scanned DOM element, and any axe violations
+ * (plus the live component instance when available).
+ */
+export interface ScanResult {
   component: string;
   selector: string;
   element: Element;
@@ -35,7 +40,10 @@ interface ScanResult {
   instance?: unknown;
 }
 
-interface AxeViolation {
+/**
+ * A single axe violation normalized for the extension.
+ */
+export interface AxeViolation {
   id: string;
   impact: "critical" | "serious" | "moderate" | "minor";
   description: string;
@@ -120,11 +128,27 @@ function collectAncestorSelectors(element: Element | null): Array<string> {
   return [...collectAncestorSelectors(element.parentElement), buildSelectorPart(element)];
 }
 
+/**
+ * Builds a unique CSS selector for an element. Prefers a stable `id` when one
+ * exists; otherwise composes a readable tag/class/anchor chain from the
+ * ancestor tree, top-down. Used to deep-link into the inspected page.
+ *
+ * @param element - The element to select.
+ * @returns A CSS selector string that uniquely addresses the element.
+ */
 export function getUniqueSelector(element: Element): string {
   if (element.id) return `#${element.id}`;
   return collectAncestorSelectors(element).join(" > ");
 }
 
+/**
+ * Runs an axe-core scan against a single element using the WCAG A/AA rule set.
+ * Lazy-loads axe-core on first call. Failures degrade to an empty violation
+ * list so a broken axe run never crashes the caller.
+ *
+ * @param element - The DOM element to audit.
+ * @returns A promise resolving to the normalized violations for the element.
+ */
 export async function runAxeCheck(element: Element): Promise<Array<AxeViolation>> {
   const axe = await loadAxeCore();
   try {
@@ -149,6 +173,16 @@ export async function runAxeCheck(element: Element): Promise<Array<AxeViolation>
   }
 }
 
+/**
+ * Looks up the live tatami-a11y component instance registered for an element,
+ * via the global `__tatamiComponents__` map that the component library
+ * populates. Useful when the scanner needs access to a component's internal
+ * state for deeper inspection.
+ *
+ * @param element - The element to look up.
+ * @returns A map of matching component names to their instances (empty if
+ *   none are registered or the global registry is absent).
+ */
 export function findTatamiInstances(element: Element): Map<string, unknown> {
   const instances = new Map<string, unknown>();
 
@@ -165,6 +199,14 @@ export function findTatamiInstances(element: Element): Map<string, unknown> {
   return instances;
 }
 
+/**
+ * Scans the whole page for tatami-a11y components and audits each one,
+ * caching the results. Only elements carrying a `data-tatami-component`
+ * attribute are considered. Safe to call repeatedly: results are refreshed
+ * and stored for {@link getScanResults}.
+ *
+ * @returns A promise resolving to the per-component scan results.
+ */
 export async function scanPage(): Promise<Array<ScanResult>> {
   const components = document.querySelectorAll?.("[data-tatami-component]") ?? [];
   const scanPromises = Array.from(components).map(async (element): Promise<ScanResult | null> => {
@@ -190,6 +232,12 @@ export async function scanPage(): Promise<Array<ScanResult>> {
   return results;
 }
 
+/**
+ * Returns the most recent scan results without re-running axe. The array is
+ * empty until {@link scanPage} has completed at least once.
+ *
+ * @returns The cached scan results.
+ */
 export function getScanResults(): Array<ScanResult> {
   return scanResults;
 }

@@ -4,6 +4,9 @@ node_modules/
 # Build outputs
 /dist
 
+# Generated API docs
+/docs/api
+
 # Local environment files
 .env
 .env.*

@@ -1,0 +1,8 @@
+{
+  "entryPoints": ["./extension/index.ts"],
+  "out": "./docs/api",
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "readme": "none",
+  "excludeExternals": true
+}

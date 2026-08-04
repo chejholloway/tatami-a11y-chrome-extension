@@ -47,6 +47,12 @@ if (!window.componentList || !window.emptyState || !window.warningList || !windo
   throw new Error("Missing required popup elements");
 }
 
+/**
+ * Updates the popup's status line and its tone class.
+ *
+ * @param text - The status text to display.
+ * @param className - Visual state; defaults to the neutral `ready` tone.
+ */
 export function setStatus(text: string, className: "ready" | "scanning" | "error" = "ready"): void {
   window.statusEl.textContent = text;
   window.statusEl.className = `status ${className}`;
