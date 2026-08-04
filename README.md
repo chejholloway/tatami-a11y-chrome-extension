@@ -32,7 +32,7 @@ When you open the DevTools panel or click the extension icon on a page that uses
 
 - Discovers tatami-a11y components by their `data-tatami-component` attribute
 - Runs Axe accessibility checks against each component using WCAG 2.1 AA/AAA and best-practice rules
-- Audits the extension's own UI against WCAG 2.2 AA (see [WCAG-2.2-AA-AUDIT-REPORT.md](WCAG-2.2-AA-AUDIT-REPORT.md))
+- Audits the extension's own UI against WCAG 2.2 AA
 - Displays violations with impact levels (critical, serious, moderate, minor) and WCAG guidance
 - Generates copyable code snippets for fixing common accessibility issues
 - Captures tatami-specific console warnings in a dedicated panel
