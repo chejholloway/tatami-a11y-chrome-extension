@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="extension/public/logo.png" alt="شعار tatami-a11y" width="120" />
+  <img src="../../extension/public/logo.png" alt="شعار tatami-a11y" width="120" />
 </p>
 
 ## اقرأ هذا README بلغتك
 
 | Language                                      | README                               |
 | :-------------------------------------------- | :----------------------------------- |
-| 🇺🇸 English                                    | [README.md](./README.md)             |
+| 🇺🇸 English                                    | [README.md](../../../README.md)      |
 | 🌐 العربية (Arabic)                           | [README_ar.md](./README_ar.md)       |
 | 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](./README_br-pt.md) |
 | 🇨🇳 简体中文 (Simplified Chinese)              | [README_cn.md](./README_cn.md)       |
@@ -49,7 +49,7 @@
 - يلتقط تحذيرات وحدة التحكم الخاصة بـ `tatami-a11y` في لوحة مخصصة
 - يوفر روابط سريعة إلى الوثائق وStorybook ومواقع العرض التوضيحي
 
-للحصول على الدليل الكامل، راجع [USAGE.md](./USAGE.md).
+للحصول على الدليل الكامل، راجع [USAGE.md](../../../USAGE.md).
 
 ## الحالة الحالية
 
@@ -76,7 +76,7 @@
 
 ## الخصوصية
 
-تتم جميع المعالجة محليًا في متصفحك. لا يُنقل أي شيء إلى أي مكان. راجع [PRIVACY.md](./PRIVACY.md).
+تتم جميع المعالجة محليًا في متصفحك. لا يُنقل أي شيء إلى أي مكان. راجع [PRIVACY.md](../../../PRIVACY.md).
 
 ## التثبيت
 
@@ -122,7 +122,7 @@ pnpm lint
 
 ## المساهمة
 
-راجع [CONTRIBUTING.md](./CONTRIBUTING.md).
+راجع [CONTRIBUTING.md](../../../CONTRIBUTING.md).
 
 ## الأمان
 

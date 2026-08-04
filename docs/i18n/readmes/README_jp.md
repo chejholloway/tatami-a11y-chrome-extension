@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="extension/public/logo.png" alt="tatami-a11y ロゴ" width="120" />
+  <img src="../../extension/public/logo.png" alt="tatami-a11y ロゴ" width="120" />
 </p>
 
 ## ご自身の言語でこの README をお読みください
 
 | Language                                      | README                               |
 | :-------------------------------------------- | :----------------------------------- |
-| 🇺🇸 English                                    | [README.md](./README.md)             |
+| 🇺🇸 English                                    | [README.md](../../../README.md)      |
 | 🌐 العربية (Arabic)                           | [README_ar.md](./README_ar.md)       |
 | 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](./README_br-pt.md) |
 | 🇨🇳 简体中文 (Simplified Chinese)              | [README_cn.md](./README_cn.md)       |
@@ -51,7 +51,7 @@
 - 専用パネルで `tatami-a11y` 固有のコンソール警告をキャプチャ
 - ドキュメント、Storybook、デモサイトへのクイックリンクを提供
 
-完全なウォークスルーは [USAGE.md](./USAGE.md) を参照してください。
+完全なウォークスルーは [USAGE.md](../../../USAGE.md) を参照してください。
 
 ## 現在の状態
 
@@ -78,7 +78,7 @@
 
 ## プライバシー
 
-すべての処理はブラウザ内でローカルに行われます。どこにも送信されることはありません。[PRIVACY.md](./PRIVACY.md) を参照してください。
+すべての処理はブラウザ内でローカルに行われます。どこにも送信されることはありません。[PRIVACY.md](../../../PRIVACY.md) を参照してください。
 
 ## インストール
 
@@ -124,7 +124,7 @@ pnpm lint
 
 ## 貢献
 
-[CONTRIBUTING.md](./CONTRIBUTING.md) を参照してください。
+[CONTRIBUTING.md](../../../CONTRIBUTING.md) を参照してください。
 
 ## セキュリティ
 

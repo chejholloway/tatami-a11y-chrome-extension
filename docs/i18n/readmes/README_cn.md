@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="extension/public/logo.png" alt="tatami-a11y 标志" width="120" />
+  <img src="../../extension/public/logo.png" alt="tatami-a11y 标志" width="120" />
 </p>
 
 ## 以您的语言阅读本 README
 
 | Language                                      | README                               |
 | :-------------------------------------------- | :----------------------------------- |
-| 🇺🇸 English                                    | [README.md](./README.md)             |
+| 🇺🇸 English                                    | [README.md](../../../README.md)      |
 | 🌐 العربية (Arabic)                           | [README_ar.md](./README_ar.md)       |
 | 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](./README_br-pt.md) |
 | 🇨🇳 简体中文 (Simplified Chinese)              | [README_cn.md](./README_cn.md)       |
@@ -48,7 +48,7 @@
 - 在专用面板中捕获 `tatami-a11y` 特有的控制台警告
 - 提供指向文档、Storybook 和演示站点的快速链接
 
-完整演练请参阅 [USAGE.md](./USAGE.md)。
+完整演练请参阅 [USAGE.md](../../../USAGE.md)。
 
 ## 当前状态
 
@@ -75,7 +75,7 @@
 
 ## 隐私
 
-所有处理都在您的浏览器中本地进行。不会有任何内容被传输到任何地方。参见 [PRIVACY.md](./PRIVACY.md)。
+所有处理都在您的浏览器中本地进行。不会有任何内容被传输到任何地方。参见 [PRIVACY.md](../../../PRIVACY.md)。
 
 ## 安装
 
@@ -121,7 +121,7 @@ pnpm lint
 
 ## 贡献
 
-参见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+参见 [CONTRIBUTING.md](../../../CONTRIBUTING.md)。
 
 ## 安全
 

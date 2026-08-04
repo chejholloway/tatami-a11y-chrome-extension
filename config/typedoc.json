@@ -1,6 +1,7 @@
 {
-  "entryPoints": ["./extension/index.ts"],
-  "out": "./docs/api",
+  "entryPoints": ["../extension/index.ts"],
+  "tsconfig": "./tsconfig.json",
+  "out": "../docs/api",
   "excludeInternal": true,
   "excludePrivate": true,
   "readme": "none",

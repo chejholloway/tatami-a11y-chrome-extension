@@ -4,7 +4,7 @@ Ce guide explique comment utiliser l'extension tatami-a11y pour Chrome pour audi
 
 ## Installation de l'Extension pour Utilisation Locale
 
-L'extension peut être chargée en tant qu'extension décompressée dans Chrome pour le développement et les tests locaux. Consultez la [section Preview de README.md](README.md#preview) pour les étapes d'installation détaillées.
+L'extension peut être chargée en tant qu'extension décompressée dans Chrome pour le développement et les tests locaux. Consultez la [section Preview de README.md](../../../README.md#preview) pour les étapes d'installation détaillées.
 
 Résumé rapide :
 

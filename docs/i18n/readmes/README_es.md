@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="extension/public/logo.png" alt="logo tatami-a11y" width="120" />
+  <img src="../../extension/public/logo.png" alt="logo tatami-a11y" width="120" />
 </p>
 
 ## Lee este README en tu idioma
 
 | Language                                      | README                               |
 | :-------------------------------------------- | :----------------------------------- |
-| 🇺🇸 English                                    | [README.md](./README.md)             |
+| 🇺🇸 English                                    | [README.md](../../../README.md)      |
 | 🌐 العربية (Arabic)                           | [README_ar.md](./README_ar.md)       |
 | 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](./README_br-pt.md) |
 | 🇨🇳 简体中文 (Simplified Chinese)              | [README_cn.md](./README_cn.md)       |
@@ -51,7 +51,7 @@ una página que usa componentes `tatami-a11y`, la extensión:
 - Captura advertencias de consola específicas de `tatami-a11y` en un panel dedicado
 - Proporciona enlaces rápidos a la documentación, Storybook y sitios de demostración
 
-Para ver el recorrido completo, consulta [USAGE_es.md](./USAGE_es.md).
+Para ver el recorrido completo, consulta [USAGE_es.md](../usage/USAGE_es.md).
 
 ## Estado actual
 
@@ -78,7 +78,7 @@ Para ver el recorrido completo, consulta [USAGE_es.md](./USAGE_es.md).
 
 ## Privacidad
 
-Todos los procesos se ejecutan localmente en tu navegador. No se transmite nada a ninguna parte. Consulta [PRIVACY.md](./PRIVACY.md).
+Todos los procesos se ejecutan localmente en tu navegador. No se transmite nada a ninguna parte. Consulta [PRIVACY.md](../../../PRIVACY.md).
 
 ## Instalación
 
@@ -124,7 +124,7 @@ pnpm lint
 
 ## Contribuir
 
-Consulta [CONTRIBUTING.md](./CONTRIBUTING.md).
+Consulta [CONTRIBUTING.md](../../../CONTRIBUTING.md).
 
 ## Seguridad
 

@@ -8,7 +8,7 @@ if (fs.existsSync('test-output.json')) {
 
 // Run vitest with --run flag to exit after completion
 try {
-  execSync('pnpm exec vitest --reporter=json --outputFile=./test-output.json --run', {
+  execSync('pnpm exec vitest --config config/vitest.config.ts --reporter=json --outputFile=./test-output.json --run', {
     stdio: 'inherit',
     cwd: process.cwd()
   });

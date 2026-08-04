@@ -4,17 +4,17 @@
 
 ## Read This README in Your Language
 
-| Language                                      | README                               |
-| :-------------------------------------------- | :----------------------------------- |
-| 🇺🇸 English                                    | [README.md](./README.md)             |
-| 🌐 العربية (Arabic)                           | [README_ar.md](./README_ar.md)       |
-| 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](./README_br-pt.md) |
-| 🇨🇳 简体中文 (Simplified Chinese)              | [README_cn.md](./README_cn.md)       |
-| 🇩🇪 Deutsch (German)                           | [README_de.md](./README_de.md)       |
-| 🇪🇸 Español (Spanish)                          | [README_es.md](./README_es.md)       |
-| 🇫🇷 Français (French)                          | [README_fr.md](./README_fr.md)       |
-| 🇯🇵 日本語 (Japanese)                          | [README_jp.md](./README_jp.md)       |
-| 🇰🇷 한국어 (Korean)                            | [README_kr.md](./README_kr.md)       |
+| Language                                      | README                                                 |
+| :-------------------------------------------- | :----------------------------------------------------- |
+| 🇺🇸 English                                    | [README.md](./README.md)                               |
+| 🌐 العربية (Arabic)                           | [README_ar.md](./docs/i18n/readmes/README_ar.md)       |
+| 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](./docs/i18n/readmes/README_br-pt.md) |
+| 🇨🇳 简体中文 (Simplified Chinese)              | [README_cn.md](./docs/i18n/readmes/README_cn.md)       |
+| 🇩🇪 Deutsch (German)                           | [README_de.md](./docs/i18n/readmes/README_de.md)       |
+| 🇪🇸 Español (Spanish)                          | [README_es.md](./docs/i18n/readmes/README_es.md)       |
+| 🇫🇷 Français (French)                          | [README_fr.md](./docs/i18n/readmes/README_fr.md)       |
+| 🇯🇵 日本語 (Japanese)                          | [README_jp.md](./docs/i18n/readmes/README_jp.md)       |
+| 🇰🇷 한국어 (Korean)                            | [README_kr.md](./docs/i18n/readmes/README_kr.md)       |
 
 ### 🙏🏽 Translation Credits
 

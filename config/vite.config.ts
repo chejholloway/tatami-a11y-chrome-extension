@@ -1,12 +1,14 @@
-// vite.config.ts
+// config/vite.config.ts
 import { defineConfig } from "vite";
 import { resolve } from "path";
 import { fileURLToPath } from "url";
 import { copyFileSync, existsSync, cpSync, mkdirSync } from "node:fs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
+const ROOT = resolve(__dirname, "..");
 
 export default defineConfig({
+  root: ROOT,
   build: {
     outDir: "dist",
     emptyOutDir: true,
@@ -14,16 +16,16 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       input: {
-        background: resolve(__dirname, "extension/background.ts"),
-        content: resolve(__dirname, "extension/content.ts"),
-        popup: resolve(__dirname, "extension/popup.html"),
-        devtools: resolve(__dirname, "extension/devtools.html"),
-        panel: resolve(__dirname, "extension/panel.html"),
-        scanner: resolve(__dirname, "extension/scanner.ts"),
-        "audit-panel": resolve(__dirname, "extension/audit-panel.ts"),
-        "snippet-generator": resolve(__dirname, "extension/snippet-generator.ts"),
-        "warning-interceptor": resolve(__dirname, "extension/warning-interceptor.ts"),
-        "quick-links": resolve(__dirname, "extension/quick-links.ts"),
+        background: resolve(ROOT, "extension/background.ts"),
+        content: resolve(ROOT, "extension/content.ts"),
+        popup: resolve(ROOT, "extension/popup.html"),
+        devtools: resolve(ROOT, "extension/devtools.html"),
+        panel: resolve(ROOT, "extension/panel.html"),
+        scanner: resolve(ROOT, "extension/scanner.ts"),
+        "audit-panel": resolve(ROOT, "extension/audit-panel.ts"),
+        "snippet-generator": resolve(ROOT, "extension/snippet-generator.ts"),
+        "warning-interceptor": resolve(ROOT, "extension/warning-interceptor.ts"),
+        "quick-links": resolve(ROOT, "extension/quick-links.ts"),
       },
       output: {
         entryFileNames: "[name].js",
@@ -38,7 +40,7 @@ export default defineConfig({
     {
       name: "copy-extension-files",
       closeBundle() {
-        const extensionDir = resolve(__dirname, "dist/extension");
+        const extensionDir = resolve(ROOT, "dist/extension");
 
         // Ensure extension directory exists
         if (!existsSync(extensionDir)) {
@@ -46,14 +48,14 @@ export default defineConfig({
         }
 
         // Copy manifest.json to dist/extension/ directory
-        const srcManifest = resolve(__dirname, "extension/manifest.json");
+        const srcManifest = resolve(ROOT, "extension/manifest.json");
         const destManifest = resolve(extensionDir, "manifest.json");
         if (existsSync(srcManifest)) {
           copyFileSync(srcManifest, destManifest);
         }
 
         // Copy public directory contents to dist/extension/
-        const srcPublic = resolve(__dirname, "extension/public");
+        const srcPublic = resolve(ROOT, "extension/public");
         const destPublic = resolve(extensionDir, "public");
         if (existsSync(srcPublic)) {
           cpSync(srcPublic, destPublic, { recursive: true });
@@ -78,7 +80,7 @@ export default defineConfig({
         ];
 
         for (const jsFile of jsFiles) {
-          const srcFile = resolve(__dirname, "dist", jsFile);
+          const srcFile = resolve(ROOT, "dist", jsFile);
           const destFile = resolve(extensionDir, jsFile);
           if (existsSync(srcFile)) {
             copyFileSync(srcFile, destFile);

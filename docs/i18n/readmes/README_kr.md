@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="extension/public/logo.png" alt="tatami-a11y 로고" width="120" />
+  <img src="../../extension/public/logo.png" alt="tatami-a11y 로고" width="120" />
 </p>
 
 ## 이 README를 당신의 언어로 읽어보세요
 
 | Language                                      | README                               |
 | :-------------------------------------------- | :----------------------------------- |
-| 🇺🇸 English                                    | [README.md](./README.md)             |
+| 🇺🇸 English                                    | [README.md](../../../README.md)      |
 | 🌐 العربية (Arabic)                           | [README_ar.md](./README_ar.md)       |
 | 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](./README_br-pt.md) |
 | 🇨🇳 简体中文 (Simplified Chinese)              | [README_cn.md](./README_cn.md)       |
@@ -50,7 +50,7 @@
 - 전용 패널에서 `tatami-a11y` 특정 콘솔 경고 캡처
 - 문서, Storybook, 데모 사이트에 대한 빠른 링크 제공
 
-전체 워크스루는 [USAGE_kr.md](./USAGE_kr.md)를 참조하세요.
+전체 워크스루는 [USAGE_kr.md](../usage/USAGE_kr.md)를 참조하세요.
 
 ## 현재 상태
 
@@ -77,7 +77,7 @@
 
 ## 개인정보 보호
 
-모든 처리는 브라우저에서 로컬로 이루어집니다. 어떤 것도 어디로도 전송되지 않습니다. [PRIVACY.md](./PRIVACY.md)를 참조하세요.
+모든 처리는 브라우저에서 로컬로 이루어집니다. 어떤 것도 어디로도 전송되지 않습니다. [PRIVACY.md](../../../PRIVACY.md)를 참조하세요.
 
 ## 설치
 
@@ -123,7 +123,7 @@ pnpm lint
 
 ## 기여
 
-[CONTRIBUTING.md](./CONTRIBUTING.md)를 참조하세요.
+[CONTRIBUTING.md](../../../CONTRIBUTING.md)를 참조하세요.
 
 ## 보안
 

@@ -125,8 +125,8 @@ Any content derived from user pages (selectors, attribute values, text content, 
 ## Key Project Files
 
 - `package.json` — npm scripts and dependency declarations
-- `tsconfig.json` — TypeScript compilation settings
-- `vite.config.ts` — bundling and output configuration
+- `config/tsconfig.json` — TypeScript compilation settings
+- `config/vite.config.ts` — bundling and output configuration
 - `extension/manifest.json` — Chrome extension manifest (Manifest V3)
 - `extension/background.ts` — service worker message handler and injection logic
 - `extension/popup.ts` — popup UI and runtime behavior
@@ -144,9 +144,12 @@ Any content derived from user pages (selectors, attribute values, text content, 
 ├── package.json
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
-├── tsconfig.json
-├── vite.config.ts
-├── vitest.config.ts
+├── config/
+│   ├── tsconfig.json
+│   ├── vite.config.ts
+│   ├── vitest.config.ts
+│   ├── playwright.config.ts
+│   └── typedoc.json
 ├── extension/
 │   ├── manifest.json
 │   ├── background.ts

@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="extension/public/logo.png" alt="tatami-a11y Logo" width="120" />
+  <img src="../../extension/public/logo.png" alt="tatami-a11y Logo" width="120" />
 </p>
 
 ## Lies dieses README in deiner Sprache
 
 | Language                                      | README                               |
 | :-------------------------------------------- | :----------------------------------- |
-| 🇺🇸 English                                    | [README.md](./README.md)             |
+| 🇺🇸 English                                    | [README.md](../../../README.md)      |
 | 🌐 العربية (Arabic)                           | [README_ar.md](./README_ar.md)       |
 | 🇧🇷 Português do Brasil (Brazilian Portuguese) | [README_br-pt.md](./README_br-pt.md) |
 | 🇨🇳 简体中文 (Simplified Chinese)              | [README_cn.md](./README_cn.md)       |
@@ -53,7 +53,7 @@ führt die Erweiterung folgende Aktionen aus:
 - Erfasst `tatami-a11y`-spezifische Konsolenwarnungen in einem dedizierten Panel
 - Bietet Schnelllinks zu Dokumentation, Storybook und Demo-Sites
 
-Den vollständigen Leitfaden finden Sie in [USAGE.md](./USAGE.md).
+Den vollständigen Leitfaden finden Sie in [USAGE.md](../../../USAGE.md).
 
 ## Aktueller Status
 
@@ -80,7 +80,7 @@ Den vollständigen Leitfaden finden Sie in [USAGE.md](./USAGE.md).
 
 ## Datenschutz
 
-Die gesamte Verarbeitung erfolgt lokal in Ihrem Browser. Es wird nichts irgendwohin übertragen. Siehe [PRIVACY.md](./PRIVACY.md).
+Die gesamte Verarbeitung erfolgt lokal in Ihrem Browser. Es wird nichts irgendwohin übertragen. Siehe [PRIVACY.md](../../../PRIVACY.md).
 
 ## Installation
 
@@ -126,7 +126,7 @@ pnpm lint
 
 ## Mitwirken
 
-Siehe [CONTRIBUTING.md](./CONTRIBUTING.md).
+Siehe [CONTRIBUTING.md](../../../CONTRIBUTING.md).
 
 ## Sicherheit
 

@@ -4,7 +4,7 @@ Esta guía explica cómo usar la extensión tatami-a11y para Chrome para auditar
 
 ## Instalando la Extensión para Uso Local
 
-La extensión se puede cargar como una extensión desempaquetada en Chrome para desarrollo y pruebas locales. Consulte la [sección Preview de README.md](README.md#preview) para pasos detallados de instalación.
+La extensión se puede cargar como una extensión desempaquetada en Chrome para desarrollo y pruebas locales. Consulte la [sección Preview de README.md](../../../README.md#preview) para pasos detallados de instalación.
 
 Resumen rápido:
 

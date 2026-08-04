@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export default defineConfig({
-  testDir: path.resolve(__dirname, "extension/test/e2e"),
+  testDir: path.resolve(__dirname, "../extension/test/e2e"),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 1,
@@ -32,5 +32,6 @@ export default defineConfig({
     url: "http://localhost:8080",
     reuseExistingServer: true,
     timeout: 120000,
+    cwd: "..",
   },
 });

@@ -4,7 +4,7 @@ Diese Anleitung erklärt, wie Sie die tatami-a11y Chrome-Erweiterung verwenden, 
 
 ## Installieren der Erweiterung für die lokale Nutzung
 
-Die Erweiterung kann als entpackte Erweiterung in Chrome für die lokale Entwicklung und das Testen geladen werden. Siehe den [Vorschau-Abschnitt von README.md](README.md#preview) für detaillierte Installationsschritte.
+Die Erweiterung kann als entpackte Erweiterung in Chrome für die lokale Entwicklung und das Testen geladen werden. Siehe den [Vorschau-Abschnitt von README.md](../../../README.md#preview) für detaillierte Installationsschritte.
 
 Kurze Zusammenfassung:
 
