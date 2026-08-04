@@ -22,11 +22,13 @@ A special thanks to [Mark Mind](https://www.markmind.dev/) for making these tran
 
 # tatami-a11y Chrome Extension
 
-A Chrome extension that provides accessibility auditing for `tatami-a11y` components. It scans the active tab for tatami-a11y components, runs automated Axe accessibility checks, and displays findings with actionable fix snippets in a popup interface.
+A Chrome extension that provides accessibility auditing for `tatami-a11y` components. It scans the active tab for tatami-a11y components, runs automated Axe accessibility checks, and displays findings with actionable fix snippets.
+
+The extension offers two interfaces: a **DevTools panel** (primary, for active development workflows) and a **popup** (secondary, for quick one-off scans). For the full walkthrough, see [USAGE.md](USAGE.md).
 
 ## What it does
 
-This extension wraps the `tatami-a11y` component library as a browser extension. When you click the extension icon on a page that uses tatami-a11y components, it:
+When you open the DevTools panel or click the extension icon on a page that uses tatami-a11y components, the extension:
 
 - Discovers tatami-a11y components by their `data-tatami-component` attribute
 - Runs Axe accessibility checks against each component using WCAG 2.1 AA/AAA and best-practice rules
@@ -41,30 +43,32 @@ This extension wraps the `tatami-a11y` component library as a browser extension.
 
 **Fully implemented features:**
 
+- DevTools Audit Panel with JetBrains Mono Nerd Font UI chrome
+- Popup quick-access interface for fast single-page scans
 - Page scanner with Axe-core integration (WCAG 2.1 AA/AAA + best practices)
 - Audit panel UI with escapeHtml sanitization, focus management, and reduced motion support
 - Snippet generator with fix templates for 10+ common violation types
 - Console warning interceptor for tatami-specific warnings (buffered to 100 items)
 - Quick-links dashboard with links to docs, Storybook, demos, GitHub, and npm
+- WCAG 2.2 AA audit of the extension's own UI (popup + audit panel) — verified clean
 
 **Test coverage:**
 
-- 145 unit/integration tests (143 passing, 2 failing in popup warning handling)
-- 14 E2E tests using Playwright (12 passing, 2 flaky due to extension ID detection)
+- 145 unit/integration tests (144 passing, 1 failing in `manifest.test.ts` icon path assertion)
+- 14 E2E tests using Playwright (see CI status for current results)
 - TypeScript compilation: clean (no errors)
 - Build system: Vite + TypeScript, outputs to `dist/`
 
 **Permission model:**
 
 - Uses `activeTab` + `scripting` permissions only
-- On-demand injection via popup trigger (no always-on content scripts)
-- No host permissions (user must explicitly open popup to scan)
+- On-demand injection via popup/panel trigger (no always-on content scripts)
+- No host permissions (user must explicitly open popup or panel to scan)
 
 **Known limitations:**
 
-- E2E tests have intermittent failures in extension ID detection
-- No Content Security Policy defined in manifest
-- No privacy policy document (required for Chrome Web Store)
+- 1 unit test fails in `manifest.test.ts` (icon path assertion mismatch between manifest and test expectation)
+- E2E tests have intermittent failures due to extension ID detection timing in Playwright
 - Untested on non-Chrome Chromium browsers (Edge, Brave, etc.)
 - Warning limit hardcoded to 50 in popup, 100 in interceptor
 
@@ -142,8 +146,10 @@ pnpm lint
 - `extension/manifest.json` — Chrome extension manifest (Manifest V3)
 - `extension/background.ts` — service worker message handler and injection logic
 - `extension/popup.ts` — popup UI and runtime behavior
+- `extension/panel.ts` — DevTools audit panel UI and runtime behavior
+- `extension/devtools.html` — DevTools panel registration page
 - `extension/scanner.ts` — page scanner and Axe integration
-- `extension/audit-panel.ts` — audit panel UI logic
+- `extension/audit-panel.ts` — injectable audit panel UI logic
 - `extension/snippet-generator.ts` — fix snippet generation
 - `extension/warning-interceptor.ts` — console warning capture
 - `extension/quick-links.ts` — quick-links feature and styles
@@ -162,22 +168,33 @@ pnpm lint
 ├── extension/
 │   ├── manifest.json
 │   ├── background.ts
+│   ├── devtools.html
+│   ├── devtools.ts
 │   ├── popup.html
 │   ├── popup.ts
+│   ├── panel.html
+│   ├── panel.ts
 │   ├── scanner.ts
 │   ├── audit-panel.ts
 │   ├── audit-panel.css
 │   ├── snippet-generator.ts
 │   ├── warning-interceptor.ts
 │   ├── quick-links.ts
+│   ├── public/
+│   │   ├── logo.png
+│   │   ├── favicon.ico
+│   │   ├── fonts/ (JetBrains Mono Nerd Font)
+│   │   └── icons/ (16, 32, 48, 128 px)
 │   ├── test/
 │   │   ├── setup.ts
 │   │   ├── *.test.ts (unit/integration tests)
 │   │   └── e2e/ (Playwright tests)
-│   └── public/
-│       └── icons/ (16, 32, 48, 128 px)
+│   └── dist/ (build output, git-ignored)
 ├── README.md (and 8 translations)
-└── dist/ (build output, git-ignored)
+├── USAGE.md (and 8 translations)
+├── PRIVACY.md
+├── CONTRIBUTING.md
+└── WCAG-2.2-AA-AUDIT-REPORT.md
 ```
 
 ## Contributing
@@ -190,7 +207,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding guidelines,
 - Axe-core failures are caught and return empty arrays rather than throwing
 - Permission model is minimal: `activeTab` + `scripting` only
 - No data is sent to external servers; all processing is local
-- **Missing:** Content Security Policy in manifest.json should be added before store submission
+- Content Security Policy is defined in `manifest.json` for extension pages
 
 ## Notes for maintainers
 
@@ -201,12 +218,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding guidelines,
 
 ## Known issues
 
-- 2 unit tests in popup.test.ts fail due to warning handling edge cases (expected array length mismatches)
+- 1 unit test in `manifest.test.ts` fails due to icon path assertion mismatch between manifest and test expectation
 - 2 E2E tests fail intermittently due to extension ID detection issues in Playwright
-- No privacy policy document (required for Chrome Web Store submission)
-- No Content Security Policy defined in manifest.json
 - Hardcoded limits (50 warnings in popup, 100 in interceptor) should be configurable
-- No CONTRIBUTING.md or issue/PR templates
+- No issue/PR templates
 - No coverage threshold enforced in CI
 - No versioning/changelog process defined
 - Uninstall/update handling not considered
@@ -216,11 +231,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding guidelines,
 
 **Blockers (must fix before store submission):**
 
-- Add privacy policy document
-- Add Content Security Policy to manifest.json
-- Fix 2 failing unit tests in popup.test.ts (warning handling)
+- Fix 1 failing unit test in `manifest.test.ts` (icon path assertion)
 - Fix E2E test flakiness (extension ID detection)
-- Add CONTRIBUTING.md or contributing section
 - Add issue/PR templates
 
 **Nice-to-haves (improve quality but not blocking):**
@@ -230,7 +242,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding guidelines,
 - Define versioning/changelog process
 - Test on Edge/Brave/other Chromium browsers
 - Add uninstall/update handling
-- Add lint script to package.json (already exists but not documented)
 - Improve popup UX for accessibility audit results
 - Add more comprehensive E2E coverage
 

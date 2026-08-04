@@ -423,16 +423,22 @@ chrome.runtime.onMessage.addListener((message) => {
   }
 });
 
-document.addEventListener("DOMContentLoaded", () => {
-  setupReducedMotion();
-  triggerScan();
+export function init(): void {
+  document.addEventListener("DOMContentLoaded", () => {
+    setupReducedMotion();
 
-  const observer = new MutationObserver(() => {
-    // If the page added tatami components after an empty first scan, re-run it
-    const hasComponents = document.querySelector("[data-tatami-component]");
-    if (hasComponents && window.currentResults.length === 0) {
+    setTimeout(() => {
       triggerScan();
-    }
+    }, 0);
+
+    const observer = new MutationObserver(() => {
+      const hasComponents = document.querySelector("[data-tatami-component]");
+      if (hasComponents && window.currentResults.length === 0) {
+        triggerScan();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
   });
-  observer.observe(document.body, { childList: true, subtree: true });
-});
+}
+
+init();

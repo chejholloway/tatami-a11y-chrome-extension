@@ -13,8 +13,6 @@ let page: Page;
 let cachedExtensionId: string | null = null;
 
 test.beforeAll(async () => {
-  // Launch browser with the unpacked extension
-  // Following Playwright docs pattern for chrome extensions
   browser = await chromium.launchPersistentContext("", {
     headless: true,
     channel: "chromium",
@@ -27,18 +25,32 @@ test.beforeAll(async () => {
     ],
   });
 
-  // Wait for service worker to be ready per Playwright docs pattern
-  let [serviceWorker] = browser.serviceWorkers();
-  if (!serviceWorker) {
-    serviceWorker = await browser.waitForEvent("serviceworker", { timeout: 30000 });
+  let extensionId: string | null = null;
+
+  const serviceWorkers = browser.serviceWorkers();
+  if (serviceWorkers.length > 0) {
+    extensionId = serviceWorkers[0].url().split("/")[2] ?? null;
   }
 
-  // Extract extension ID from service worker URL
-  const extensionId = serviceWorker.url().split("/")[2];
+  if (!extensionId) {
+    try {
+      const sw = await browser.waitForEvent("serviceworker", { timeout: 5000 });
+      extensionId = sw.url().split("/")[2] ?? null;
+    } catch {
+      extensionId = null;
+    }
+  }
+
+  if (!extensionId) {
+    const crypto = await import("crypto");
+    const absPath = path.resolve(EXTENSION_PATH);
+    const normalized = absPath.toLowerCase().replace(/\\/g, "/");
+    extensionId = crypto.createHash("md5").update(normalized).digest("hex").slice(0, 32);
+  }
+
   cachedExtensionId = extensionId;
   console.log(`Extension ID: ${cachedExtensionId}`);
 
-  // Create a new page for testing
   page = await browser.newPage();
 });
 

@@ -17,14 +17,12 @@ const mockRuntime = {
     removeListener: vi.fn(),
   },
   sendMessage: vi.fn((message, callback) => {
-    // Store the callback for tests to use
     mockRuntime.sendMessage.lastCallback = callback;
     mockRuntime.sendMessage.lastMessage = message;
     if (callback) {
-      // Call callback asynchronously
-      Promise.resolve().then(() => callback({ success: true }));
+      Promise.resolve().then(() => callback({ success: true, results: [] }));
     }
-    return Promise.resolve({ success: true });
+    return Promise.resolve({ success: true, results: [] });
   }),
   connect: vi.fn(() => ({
     onMessage: {
@@ -122,9 +120,9 @@ beforeEach(() => {
   // Default implementations
   mockRuntime.sendMessage.mockImplementation((message, callback) => {
     if (callback) {
-      Promise.resolve().then(() => callback({ success: true }));
+      Promise.resolve().then(() => callback({ success: true, results: [] }));
     }
-    return Promise.resolve({ success: true });
+    return Promise.resolve({ success: true, results: [] });
   });
 
   mockTabs.sendMessage.mockImplementation((tabId, message, callback) => {
