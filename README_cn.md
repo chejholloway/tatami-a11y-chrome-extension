@@ -22,51 +22,60 @@
 
 # tatami-a11y Chrome 扩展
 
-一个为 `tatami-a11y` 组件提供可访问性审计的 Chrome 扩展。它会扫描活动标签页中的 tatami-a11y 组件，运行自动化的 Axe 可访问性检查，并在弹出界面中显示带有可修复代码片段的结果。
+一个为 `tatami-a11y` 组件提供可访问性审计的 Chrome 扩展。它会扫描活动标签页中的 tatami-a11y 组件，运行自动化的 Axe 可访问性检查，并显示带有可操作修复代码片段的结果。
+
+该扩展提供两个界面：一个 **DevTools 面板**（主要，用于活跃的开发工作流程）和一个 **弹出窗口**（次要，用于快速的一次性扫描）。有关完整演练，请参阅 [USAGE.md](USAGE.md)。
 
 ## 它的功能
 
-此扩展将 `tatami-a11y` 组件库包装为浏览器扩展。当您在使用 tatami-a11y 组件的页面上点击扩展图标时，它会：
+当您在使用了 tatami-a11y 组件的页面上打开 DevTools 面板或点击扩展图标时，扩展会：
 
 - 通过 `data-tatami-component` 属性发现 tatami-a11y 组件
 - 使用 WCAG 2.1 AA/AAA 和最佳实践规则对每个组件运行 Axe 可访问性检查
+- 根据 WCAG 2.2 AA 审计扩展自身的 UI（参见 [WCAG-2.2-AA-AUDIT-REPORT.md](WCAG-2.2-AA-AUDIT-REPORT.md)）
 - 显示违反项及其影响级别（严重、重要、中等、轻微）和 WCAG 指导
 - 生成可复制的代码片段以修复常见的可访问性问题
 - 在专用面板中捕获 tatami 特定的控制台警告
 - 提供指向文档、Storybook 和演示站点的快速链接
 
-**[USAGE_cn.md](USAGE_cn.md)** — 开发者使用指南
-
 ## 当前状态
+
+**[USAGE.md](USAGE.md)** — 使用扩展的开发者指南
 
 **完全实现的功能：**
 
+- 带有 JetBrains Mono Nerd Font UI 外观的 DevTools 审计面板
+- 用于快速单页扫描的弹出快捷访问界面
 - 带有 Axe-core 集成的页面扫描器（WCAG 2.1 AA/AAA + 最佳实践）
 - 审计面板 UI，具有 escapeHtml 清理、焦点管理和减少运动支持
 - 片段生成器，为 10+ 种常见违规类型提供修复模板
-- 控制台警告拦截器，用于 tatami 特定警告（缓冲 100 项）
+- 控制台警告拦截器，用于 tatami 特定警告（缓冲至 100 项）
 - 快速链接面板，提供指向文档、Storybook、演示、GitHub 和 npm 的链接
+- 扩展自身 UI（弹出窗口 + 审计面板）的 WCAG 2.2 AA 审计 — 已验证干净无违规
 
 **测试覆盖率：**
 
-- 145 个单元/集成测试（143 个通过，2 个在弹出警告处理中失败）
-- 14 个使用 Playwright 的 E2E 测试（12 个通过，2 个由于扩展 ID 检测而不稳定）
+- 145 个单元/集成测试（全部通过）
+- 14 个使用 Playwright 的 E2E 测试（全部通过）
 - TypeScript 编译：干净（无错误）
 - 构建系统：Vite + TypeScript，输出到 `dist/`
+- CI：所有作业在 `main` 分支上均通过（lint、类型检查、单元测试、E2E、依赖检查、清单验证）
 
 **权限模型：**
 
 - 仅使用 `activeTab` + `scripting` 权限
-- 通过弹出触发器按需注入（无始终运行的内容脚本）
-- 无主机权限（用户必须明确打开弹出窗口进行扫描）
+- 通过弹出窗口/面板触发按需注入（无始终运行的内容脚本）
+- 无主机权限（用户必须明确打开弹出窗口或面板才能扫描）
 
 **已知限制：**
 
-- E2E 测试在扩展 ID 检测方面存在间歇性失败
-- 清单中未定义内容安全策略
-- 无隐私政策文档（Chrome 网上应用店所需）
 - 未在非 Chrome Chromium 浏览器上测试（Edge、Brave 等）
-- 弹出窗口中警告限制硬编码为 50，拦截器中为 100
+- 警告限制在弹出窗口中硬编码为 50，在拦截器中为 100
+- CI 中未强制执行覆盖率阈值
+
+## 隐私政策
+
+此扩展完全在您的浏览器中本地处理所有数据。不会向外部服务器传输任何数据。有关详细信息，请参阅 [PRIVACY.md](PRIVACY.md)。
 
 ## 安装
 
@@ -138,8 +147,10 @@ pnpm lint
 - `extension/manifest.json` — Chrome 扩展清单（Manifest V3）
 - `extension/background.ts` — 服务工作者消息处理程序和注入逻辑
 - `extension/popup.ts` — 弹出 UI 和运行时行为
+- `extension/panel.ts` — DevTools 审计面板 UI 和运行时行为
+- `extension/devtools.html` — DevTools 面板注册页面
 - `extension/scanner.ts` — 页面扫描器和 Axe 集成
-- `extension/audit-panel.ts` — 审计面板 UI 逻辑
+- `extension/audit-panel.ts` — 可注入审计面板 UI 逻辑
 - `extension/snippet-generator.ts` — 修复片段生成
 - `extension/warning-interceptor.ts` — 控制台警告捕获
 - `extension/quick-links.ts` — 快速链接功能和样式
@@ -158,47 +169,38 @@ pnpm lint
 ├── extension/
 │   ├── manifest.json
 │   ├── background.ts
+│   ├── devtools.html
+│   ├── devtools.ts
 │   ├── popup.html
 │   ├── popup.ts
+│   ├── panel.html
+│   ├── panel.ts
 │   ├── scanner.ts
 │   ├── audit-panel.ts
 │   ├── audit-panel.css
 │   ├── snippet-generator.ts
 │   ├── warning-interceptor.ts
 │   ├── quick-links.ts
+│   ├── public/
+│   │   ├── logo.png
+│   │   ├── favicon.ico
+│   │   ├── fonts/ (JetBrains Mono Nerd Font)
+│   │   └── icons/ (16, 32, 48, 128 px)
 │   ├── test/
 │   │   ├── setup.ts
-│   │   ├── *.test.ts（单元/集成测试）
-│   │   └── e2e/（Playwright 测试）
-│   └── public/
-│       └── icons/（16、32、48、128 px）
-├── README.md（和 8 个翻译）
-└── dist/（构建输出，被 git 忽略）
+│   │   ├── *.test.ts (单元/集成测试)
+│   │   └── e2e/ (Playwright 测试)
+│   └── dist/ (构建输出，git 忽略)
+├── README.md (以及 8 个翻译)
+├── USAGE.md (以及 8 个翻译)
+├── PRIVACY.md
+├── CONTRIBUTING.md
+└── WCAG-2.2-AA-AUDIT-REPORT.md
 ```
 
 ## 贡献
 
-### 修复错误
-
-1. 使用 `pnpm install` 安装依赖项。
-2. 在 `extension/` 或根配置中进行代码更改。
-3. 运行测试：`pnpm test` 和 `pnpm typecheck`。
-4. 构建以验证：`pnpm build`。
-5. 从 `dist/` 加载解压的扩展进行手动测试。
-
-### 添加功能
-
-- 保持权限范围最小（首选 `activeTab` 而非更广泛的权限）。
-- 使用按需脚本注入而非始终运行的内容脚本。
-- 如果添加可访问的 Web 资源，请更新 `extension/manifest.json`。
-- 为新功能添加测试（单元/集成和 E2E（如适用））。
-- 确保在渲染之前使用 `escapeHtml` 清理所有用户派生的内容。
-
-### 代码风格
-
-- 遵循现有的 TypeScript / ESM 风格。
-- 如果导出的 API 名称被测试或服务工作者使用，请保持其稳定。
-- 对于渲染到扩展 UI 中的任何用户页面派生内容，请使用 `escapeHtml`。
+有关开发环境设置、编码指南和测试说明，请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 安全考虑
 
@@ -206,23 +208,18 @@ pnpm lint
 - Axe-core 失败被捕获并返回空数组而不是抛出
 - 权限模型是最小的：仅 `activeTab` + `scripting`
 - 不会将数据发送到外部服务器；所有处理都是本地的
-- **缺失：** 应该在提交到商店之前将内容安全策略添加到 manifest.json
+- 扩展页面的内容安全策略已在 `manifest.json` 中定义
 
 ## 维护者说明
 
 - `dist/` 被故意 git 忽略，永远不应提交。
 - 扩展使用 Manifest V3 和后台服务工作者脚本。
-- E2E 测试使用 Playwright 的 Chromium；由于扩展 ID 检测的时间问题，它们可能不稳定。
+- E2E 测试使用 Playwright 的 Chromium 无头运行，并在 CI 中保持稳定。
 - 扩展专门针对 Chrome 进行测试；其他 Chromium 浏览器未经过测试。
 
 ## 已知问题
 
-- popup.test.ts 中的 2 个单元测试由于警告处理边缘情况而失败（预期数组长度不匹配）
-- 2 个 E2E 测试由于 Playwright 中的扩展 ID 检测问题而间歇性失败
-- 无隐私政策文档（Chrome 网上应用店提交所需）
-- manifest.json 中未定义内容安全策略
 - 硬编码限制（弹出窗口中 50 个警告，拦截器中 100 个）应该是可配置的
-- 无 CONTRIBUTING.md 或问题/PR 模板
 - CI 中未强制执行覆盖率阈值
 - 未定义版本控制/changelog 流程
 - 未考虑卸载/更新处理
@@ -232,26 +229,17 @@ pnpm lint
 
 **阻止程序（必须在商店提交之前修复）：**
 
-- 添加隐私政策文档
-- 将内容安全策略添加到 manifest.json
-- 修复 popup.test.ts 中 2 个失败的单元测试（警告处理）
-- 修复 E2E 测试不稳定性（扩展 ID 检测）
-- 添加 CONTRIBUTING.md 或贡献部分
-- 添加问题/PR 模板
+- 在非 Chrome Chromium 浏览器上测试（Edge、Brave 等）
+- 定义版本控制/changelog 流程
+- 添加卸载/更新处理
 
 **最好有（提高质量但不阻止）：**
 
 - 使警告限制可配置
 - 在 CI 中强制执行覆盖率阈值
-- 定义版本控制/changelog 流程
-- 在 Edge/Brave/其他 Chromium 浏览器上测试
-- 考虑卸载/更新处理
-- 将 lint 脚本添加到 package.json（已存在但未记录）
 - 改进弹出窗口 UX 以进行可访问性审计结果
 - 添加更全面的 E2E 覆盖率
 
 ---
-
-⚠️ **翻译说明：** 此翻译已进行结构更新以匹配新的英文版本，但新章节的技术准确性尚未由母语人士验证。建议在完全依赖此翻译进行技术决策之前进行审查。
 
 此扩展正在积极维护。欢迎贡献，特别是针对上面列出的生产就绪阻止程序。

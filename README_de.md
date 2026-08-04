@@ -22,51 +22,60 @@ Ein besonderer Dank an [Mark Mind](https://www.markmind.dev/) für das Möglichm
 
 # tatami-a11y Chrome-Erweiterung
 
-Eine Chrome-Erweiterung, die Zugänglichkeitsaudits für `tatami-a11y`-Komponenten bereitstellt. Sie scannt den aktiven Tab nach tatami-a11y-Komponenten, führt automatisierte Axe-Zugänglichkeitsprüfungen durch und zeigt die Ergebnisse mit korrigierbaren Code-Snippets in einer Popup-Oberfläche an.
+Eine Chrome-Erweiterung, die Zugänglichkeitsaudits für `tatami-a11y`-Komponenten bereitstellt. Sie scannt den aktiven Tab nach tatami-a11y-Komponenten, führt automatisierte Axe-Zugänglichkeitsprüfungen durch und zeigt die Ergebnisse mit verwertbaren Korrektur-Snippets an.
+
+Die Erweiterung bietet zwei Oberflächen: ein **DevTools-Panel** (primär, für aktive Entwicklungs-Workflows) und ein **Popup** (sekundär, für schnelle Einzel-Scans). Den vollständigen Leitfaden finden Sie in [USAGE.md](USAGE.md).
 
 ## Was sie tut
 
-Diese Erweiterung wrapped die `tatami-a11y`-Komponentenbibliothek als Browser-Erweiterung. Wenn Sie auf das Erweiterungs-Symbol auf einer Seite klicken, die tatami-a11y-Komponenten verwendet, führt sie folgende Aktionen aus:
+Wenn Sie das DevTools-Panel öffnen oder auf einer Seite, die tatami-a11y-Komponenten verwendet, auf das Erweiterungs-Symbol klicken, führt die Erweiterung folgende Aktionen aus:
 
 - Entdeckt tatami-a11y-Komponenten an ihrem `data-tatami-component`-Attribut
 - Führt Axe-Zugänglichkeitsprüfungen gegen jede Komponente mit WCAG 2.1 AA/AAA- und Best-Practice-Regeln durch
+- Auditiert die eigene Oberfläche der Erweiterung gegen WCAG 2.2 AA (siehe [WCAG-2.2-AA-AUDIT-REPORT.md](WCAG-2.2-AA-AUDIT-REPORT.md))
 - Zeigt Verstöße mit Auswirkungsstufen (kritisch, ernst, moderat, gering) und WCAG-Leitfaden an
 - Generiert kopierbare Code-Snippets zur Behebung häufiger Zugänglichkeitsprobleme
 - Erfasst tatami-spezifische Konsolenwarnungen in einem dedizierten Panel
 - Bietet Schnelllinks zur Dokumentation, Storybook und Demo-Sites
 
-**[USAGE_de.md](USAGE_de.md)** — Entwicklerleitfaden für die Erweiterung
-
 ## Aktueller Status
+
+**[USAGE.md](USAGE.md)** — Entwicklerleitfaden für die Erweiterung
 
 **Vollständig implementierte Funktionen:**
 
+- DevTools-Audit-Panel mit JetBrains Mono Nerd Font UI-Chrome
+- Popup-Schnellzugriffs-Oberfläche für schnelle Single-Page-Scans
 - Seitenscanner mit Axe-Core-Integration (WCAG 2.1 AA/AAA + Best Practices)
 - Audit-Panel-UI mit escapeHtml-Sanitierung, Fokus-Management und Unterstützung für reduzierte Bewegung
-- Snippet-Generator mit Korrekturvorlagen für 10+ häufige Verstöße
+- Snippet-Generator mit Korrekturvorlagen für 10+ häufige Verletzungstypen
 - Konsolenwarnungs-Interzeptor für tatami-spezifische Warnungen (gepuffert auf 100 Elemente)
-- Schnelllinks-Dashboard mit Links zur Dokumentation, Storybook, Demos, GitHub und npm
+- Schnelllinks-Dashboard mit Links zu Dokumentation, Storybook, Demos, GitHub und npm
+- WCAG 2.2-AA-Audit der eigenen Oberfläche der Erweiterung (Popup + Audit-Panel) — als sauber verifiziert
 
 **Testabdeckung:**
 
-- 145 Unit/Integrationstests (143 bestanden, 2 fehlgeschlagen im Popup-Warnungs-Handling)
-- 14 E2E-Tests mit Playwright (12 bestanden, 2 instabil aufgrund der Erweiterungs-ID-Erkennung)
+- 145 Unit-/Integrationstests (alle bestanden)
+- 14 E2E-Tests mit Playwright (alle bestanden)
 - TypeScript-Kompilierung: sauber (keine Fehler)
 - Build-System: Vite + TypeScript, Ausgabe nach `dist/`
+- CI: alle Jobs grün auf `main` (Lint, Typecheck, Unit-Tests, E2E, Abhängigkeitsprüfung, Manifest-Validierung)
 
 **Berechtigungsmodell:**
 
 - Verwendet nur `activeTab` + `scripting`-Berechtigungen
-- On-Demand-Injektion über Popup-Auslösung (keine immer-aktiven Content-Scripts)
-- Keine Host-Berechtigungen (Benutzer muss Popup explizit öffnen zum Scannen)
+- On-Demand-Injektion über Popup-/Panel-Auslöser (keine immer-aktiven Content-Scripts)
+- Keine Host-Berechtigungen (Benutzer muss Popup oder Panel explizit öffnen, um einen Scan durchzuführen)
 
 **Bekannte Einschränkungen:**
 
-- E2E-Tests haben intermittierende Ausfälle bei der Erweiterungs-ID-Erkennung
-- Keine Content Security Policy im Manifest definiert
-- Kein Datenschutzrichtlinien-Dokument (erforderlich für Chrome Web Store)
-- Nicht getestet auf Nicht-Chrome Chromium-Browsern (Edge, Brave, etc.)
+- Nicht getestet auf Nicht-Chrome-Chromium-Browsern (Edge, Brave, etc.)
 - Warnungslimit fest auf 50 im Popup, 100 im Interzeptor codiert
+- Kein Coverage-Schwellenwert in CI erzwungen
+
+## Datenschutzerklärung
+
+Diese Erweiterung verarbeitet alle Daten lokal in Ihrem Browser. Es werden keine Daten an externe Server übertragen. Siehe [PRIVACY.md](PRIVACY.md) für Details.
 
 ## Installation
 
@@ -138,6 +147,8 @@ pnpm lint
 - `extension/manifest.json` — Chrome-Erweiterungs-Manifest (Manifest V3)
 - `extension/background.ts` — Service-Worker-Nachrichtenhandler und Injektionslogik
 - `extension/popup.ts` — Popup-UI und Laufzeitverhalten
+- `extension/panel.ts` — DevTools-Audit-Panel-UI und Laufzeitverhalten
+- `extension/devtools.html` — DevTools-Panel-Registrierungsseite
 - `extension/scanner.ts` — Seitenscanner und Axe-Integration
 - `extension/audit-panel.ts` — Audit-Panel-UI-Logik
 - `extension/snippet-generator.ts` — Korrektur-Snippet-Generierung
@@ -158,47 +169,38 @@ pnpm lint
 ├── extension/
 │   ├── manifest.json
 │   ├── background.ts
+│   ├── devtools.html
+│   ├── devtools.ts
 │   ├── popup.html
 │   ├── popup.ts
+│   ├── panel.html
+│   ├── panel.ts
 │   ├── scanner.ts
 │   ├── audit-panel.ts
 │   ├── audit-panel.css
 │   ├── snippet-generator.ts
 │   ├── warning-interceptor.ts
 │   ├── quick-links.ts
+│   ├── public/
+│   │   ├── logo.png
+│   │   ├── favicon.ico
+│   │   ├── fonts/ (JetBrainsMono Nerd Font)
+│   │   └── icons/ (16, 32, 48, 128 px)
 │   ├── test/
 │   │   ├── setup.ts
-│   │   ├── *.test.ts (Unit/Integrationstests)
+│   │   ├── *.test.ts (Unit-/Integrationstests)
 │   │   └── e2e/ (Playwright-Tests)
-│   └── public/
-│       └── icons/ (16, 32, 48, 128 px)
+│   └── dist/ (Build-Ausgabe, von git ignoriert)
 ├── README.md (und 8 Übersetzungen)
-└── dist/ (Build-Ausgabe, von git ignoriert)
+├── USAGE.md (und 8 Übersetzungen)
+├── PRIVACY.md
+├── CONTRIBUTING.md
+└── WCAG-2.2-AA-AUDIT-REPORT.md
 ```
 
 ## Mitwirken
 
-### Fehler beheben
-
-1. Installieren Sie Abhängigkeiten mit `pnpm install`.
-2. Nehmen Sie Ihre Code-Änderung in `extension/` oder Root-Konfiguration vor.
-3. Führen Sie Tests aus: `pnpm test` und `pnpm typecheck`.
-4. Build zum Verifizieren: `pnpm build`.
-5. Laden Sie die entpackte Erweiterung aus `dist/` für manuelle Tests.
-
-### Funktionen hinzufügen
-
-- Halten Sie den Berechtigungsumfang minimal (bevorzugen Sie `activeTab` über breitere Berechtigungen).
-- Verwenden Sie On-Demand-Script-Injektion statt immer-aktiver Content-Scripts.
-- Wenn Sie web-zugängliche Ressourcen hinzufügen, aktualisieren Sie `extension/manifest.json`.
-- Fügen Sie Tests für neue Funktionalität hinzu (Unit/Integration und E2E falls zutreffend).
-- Stellen Sie sicher, dass alle vom Benutzer abgeleiteten Inhalte vor dem Rendern mit `escapeHtml` bereinigt werden.
-
-### Codestil
-
-- Befolgen Sie den vorhandenen TypeScript / ESM-Stil.
-- Halten Sie exportierte API-Namen stabil, wenn sie von Tests oder dem Service-Worker verwendet werden.
-- Verwenden Sie `escapeHtml` für alle von der Benutzerseite abgeleiteten Inhalte, die in die Erweiterungs-UI gerendert werden.
+Siehe [CONTRIBUTING.md](CONTRIBUTING.md) für das Entwicklungssetup, Code-Richtlinien und Testanweisungen.
 
 ## Sicherheitsüberlegungen
 
@@ -206,52 +208,38 @@ pnpm lint
 - Axe-Core-Ausfälle werden abgefangen und geben leere Arrays zurück, anstatt zu werfen
 - Das Berechtigungsmodell ist minimal: nur `activeTab` + `scripting`
 - Es werden keine Daten an externe Server gesendet; alle Verarbeitungen sind lokal
-- **Fehlend:** Eine Content Security Policy sollte manifest.json vor der Store-Einreichung hinzugefügt werden
+- Für die Erweiterungsseiten ist in `manifest.json` eine Content Security Policy definiert
 
 ## Hinweise für Maintainer
 
 - `dist/` wird absichtlich von git ignoriert und sollte niemals committet werden.
 - Die Erweiterung verwendet Manifest V3 mit einem Service-Worker-Hintergrundskript.
-- E2E-Tests verwenden Playwrights Chromium; sie können aufgrund des Timings der Erweiterungs-ID-Erkennung instabil sein.
+- E2E-Tests laufen headless mit Playwrights Chromium und sind in CI stabil.
 - Die Erweiterung wird speziell gegen Chrome getestet; andere Chromium-Browser sind nicht getestet.
 
 ## Bekannte Probleme
 
-- 2 Unit-Tests in popup.test.ts schlagen aufgrund von Warnungs-Handling-Edge-Fällen fehl (erwartete Array-Längen-Diskrepanzen)
-- 2 E2E-Tests schlagen intermittierend aufgrund von Erweiterungs-ID-Erkennungsproblemen in Playwright fehl
-- Kein Datenschutzrichtlinien-Dokument (erforderlich für Chrome Web Store-Einreichung)
-- Keine Content Security Policy in manifest.json definiert
 - Fest codierte Limits (50 Warnungen im Popup, 100 im Interzeptor) sollten konfigurierbar sein
-- Kein CONTRIBUTING.md oder Issue/PR-Vorlagen
 - Kein Coverage-Schwellenwert in CI erzwungen
-- Kein Versionierungs/Changelog-Prozess definiert
-- Deinstallierungs/Update-Handling nicht berücksichtigt
+- Kein Versionierungs-/Changelog-Prozess definiert
+- Deinstallierungs-/Update-Handling nicht berücksichtigt
 - Cross-Browser-Kompatibilität (Edge, Brave, etc.) nicht getestet
 
 ## Produktionsbereitschafts-Checkliste
 
-**Blocker (muss vor Store-Einreichung behoben werden):**
+**Blocker (muss vor der Store-Einreichung behoben werden):**
 
-- Datenschutzrichtlinien-Dokument hinzufügen
-- Content Security Policy zu manifest.json hinzufügen
-- 2 fehlgeschlagene Unit-Tests in popup.test.ts beheben (Warnungs-Handling)
-- E2E-Test-Instabilität beheben (Erweiterungs-ID-Erkennung)
-- CONTRIBUTING.md oder Mitwirkungs-Abschnitt hinzufügen
-- Issue/PR-Vorlagen hinzufügen
+- Auf Nicht-Chrome-Chromium-Browsern testen (Edge, Brave, etc.)
+- Versionierungs-/Changelog-Prozess definieren
+- Deinstallierungs-/Update-Handling hinzufügen
 
 **Nice-to-haves (verbessern Qualität, blockieren aber nicht):**
 
 - Warnungslimits konfigurierbar machen
-- Coverage-Schwellenwert in CI erzwingen
-- Versionierungs/Changelog-Prozess definieren
-- Auf Edge/Brave/andere Chromium-Browser testen
-- Deinstallierungs/Update-Handling berücksichtigen
-- Lint-Skript zu package.json hinzufügen (existiert bereits, aber nicht dokumentiert)
-- Popup-UX für Zugänglichkeits-Audit-Ergebnisse verbessern
+- Coverage-Schwellenwert-Erzwingung in CI hinzufügen
+- Popup-UX für den Zugänglichkeits-Audit-Ergebnisse verbessern
 - Umfassendere E2E-Abdeckung hinzufügen
 
 ---
-
-⚠️ **Übersetzungshinweis:** Diese Übersetzung wurde strukturell aktualisiert, um mit der neuen englischen Version übereinzustimmen, aber die technische Genauigkeit der neuen Abschnitte wurde nicht von Muttersprachlern überprüft. Eine Überprüfung wird empfohlen, bevor Sie sich vollständig auf diese Übersetzung für technische Entscheidungen verlassen.
 
 Diese Erweiterung wird aktiv gewartet. Beiträge sind willkommen, insbesondere für die oben aufgeführten Produktionsbereitschafts-Blocker.

@@ -22,51 +22,60 @@ Um agradecimento especial a [Mark Mind](https://www.markmind.dev/) por tornar es
 
 # Extensão Chrome tatami-a11y
 
-Uma extensão Chrome que fornece auditoria de acessibilidade para componentes `tatami-a11y`. Ela escaneia a aba ativa por componentes tatami-a11y, executa verificações de acessibilidade automatizadas com Axe, e exibe os resultados com snippets de código corrigíveis em uma interface popup.
+Uma extensão Chrome que fornece auditoria de acessibilidade para componentes `tatami-a11y`. Ela escaneia a aba ativa por componentes tatami-a11y, executa verificações de acessibilidade automatizadas com Axe e exibe os resultados com snippets de correção acionáveis.
+
+A extensão oferece duas interfaces: um **painel do DevTools** (principal, para fluxos de trabalho de desenvolvimento ativos) e um **popup** (secundário, para varreduras rápidas avulsas). Para o guia completo, consulte [USAGE.md](USAGE.md).
 
 ## O que ela faz
 
-Esta extensão envolve a biblioteca de componentes `tatami-a11y` como uma extensão de navegador. Quando você clica no ícone da extensão em uma página que usa componentes tatami-a11y, ela:
+Quando você abre o painel do DevTools ou clica no ícone da extensão em uma página que usa componentes tatami-a11y, a extensão:
 
 - Descobre componentes tatami-a11y pelo atributo `data-tatami-component`
 - Executa verificações de acessibilidade Axe contra cada componente usando regras WCAG 2.1 AA/AAA e melhores práticas
+- Audita a própria interface da extensão contra WCAG 2.2 AA (consulte [WCAG-2.2-AA-AUDIT-REPORT.md](WCAG-2.2-AA-AUDIT-REPORT.md))
 - Exibe violações com níveis de impacto (crítico, sério, moderado, menor) e orientação WCAG
 - Gera snippets de código copiáveis para corrigir problemas comuns de acessibilidade
 - Captura avisos de console específicos do tatami em um painel dedicado
 - Fornece links rápidos para documentação, Storybook e sites de demonstração
 
-**[USAGE_br-pt.md](USAGE_br-pt.md)** — Guia do desenvolvedor para usar a extensão
-
 ## Estado atual
+
+**[USAGE.md](USAGE.md)** — Guia do desenvolvedor para usar a extensão
 
 **Funcionalidades totalmente implementadas:**
 
+- Painel de auditoria do DevTools com interface JetBrains Mono Nerd Font
+- Interface popup de acesso rápido para varreduras rápidas de página única
 - Scanner de página com integração Axe-core (WCAG 2.1 AA/AAA + melhores práticas)
-- Painel de auditoria UI com escapeHtml sanitização, gerenciamento de foco e suporte a movimento reduzido
+- UI do painel de auditoria com sanitização escapeHtml, gerenciamento de foco e suporte a movimento reduzido
 - Gerador de snippets com modelos de correção para 10+ tipos de violações comuns
 - Interceptor de avisos de console para avisos específicos do tatami (buffer de 100 itens)
 - Painel de links rápidos com links para documentação, Storybook, demos, GitHub e npm
+- Auditoria WCAG 2.2 AA da própria interface da extensão (popup + painel de auditoria) — verificada limpa
 
 **Cobertura de testes:**
 
-- 145 testes unitários/integração (143 passando, 2 falhando no tratamento de avisos popup)
-- 14 testes E2E usando Playwright (12 passando, 2 instáveis devido à detecção de ID de extensão)
+- 145 testes unitários/integração (todos passando)
+- 14 testes E2E usando Playwright (todos passando)
 - Compilação TypeScript: limpa (sem erros)
 - Sistema de build: Vite + TypeScript, saída para `dist/`
+- CI: todos os jobs verdes em `main` (lint, typecheck, testes unitários, E2E, verificação de dependências, validação do manifesto)
 
 **Modelo de permissões:**
 
 - Usa apenas permissões `activeTab` + `scripting`
-- Injeção sob demanda via gatilho popup (sem scripts de conteúdo sempre ativos)
-- Sem permissões de host (usuário deve abrir explicitamente o popup para escanear)
+- Injeção sob demanda via acionamento do popup/painel (sem scripts de conteúdo sempre ativos)
+- Sem permissões de host (o usuário deve abrir explicitamente o popup ou o painel para escanear)
 
 **Limitações conhecidas:**
 
-- Testes E2E têm falhas intermitentes na detecção de ID de extensão
-- Nenhuma Política de Segurança de Conteúdo definida no manifesto
-- Nenhum documento de política de privacidade (exigido para Chrome Web Store)
 - Não testado em navegadores Chromium não-Chrome (Edge, Brave, etc.)
 - Limite de avisos codificado em 50 no popup, 100 no interceptor
+- Nenhum limite de cobertura imposto em CI
+
+## Política de privacidade
+
+Esta extensão processa todos os dados localmente no seu navegador. Nenhum dado é transmitido para servidores externos. Consulte [PRIVACY.md](PRIVACY.md) para obter detalhes.
 
 ## Instalação
 
@@ -136,10 +145,12 @@ pnpm lint
 - `tsconfig.json` — configurações de compilação TypeScript
 - `vite.config.ts` — configuração de bundling e saída
 - `extension/manifest.json` — manifesto de extensão Chrome (Manifest V3)
-- `extension/background.ts` — manipulador de mensagens service worker e lógica de injeção
-- `extension/popup.ts` — UI popup e comportamento de runtime
+- `extension/background.ts` — manipulador de mensagens do service worker e lógica de injeção
+- `extension/popup.ts` — UI do popup e comportamento de runtime
+- `extension/panel.ts` — UI do painel de auditoria do DevTools e comportamento de runtime
+- `extension/devtools.html` — página de registro do painel do DevTools
 - `extension/scanner.ts` — scanner de página e integração Axe
-- `extension/audit-panel.ts` — lógica UI do painel de auditoria
+- `extension/audit-panel.ts` — lógica da UI do painel de auditoria injetável
 - `extension/snippet-generator.ts` — geração de snippets de correção
 - `extension/warning-interceptor.ts` — captura de avisos de console
 - `extension/quick-links.ts` — funcionalidade e estilos de links rápidos
@@ -158,47 +169,38 @@ pnpm lint
 ├── extension/
 │   ├── manifest.json
 │   ├── background.ts
+│   ├── devtools.html
+│   ├── devtools.ts
 │   ├── popup.html
 │   ├── popup.ts
+│   ├── panel.html
+│   ├── panel.ts
 │   ├── scanner.ts
 │   ├── audit-panel.ts
 │   ├── audit-panel.css
 │   ├── snippet-generator.ts
 │   ├── warning-interceptor.ts
 │   ├── quick-links.ts
+│   ├── public/
+│   │   ├── logo.png
+│   │   ├── favicon.ico
+│   │   ├── fonts/ (JetBrains Mono Nerd Font)
+│   │   └── icons/ (16, 32, 48, 128 px)
 │   ├── test/
 │   │   ├── setup.ts
 │   │   ├── *.test.ts (testes unitários/integração)
 │   │   └── e2e/ (testes Playwright)
-│   └── public/
-│       └── icons/ (16, 32, 48, 128 px)
+│   └── dist/ (saída de build, ignorada pelo git)
 ├── README.md (e 8 traduções)
-└── dist/ (saída de build, ignorada pelo git)
+├── USAGE.md (e 8 traduções)
+├── PRIVACY.md
+├── CONTRIBUTING.md
+└── WCAG-2.2-AA-AUDIT-REPORT.md
 ```
 
-## Contribuir
+## Contribuição
 
-### Corrigir bugs
-
-1. Instale dependências com `pnpm install`.
-2. Faça sua alteração de código em `extension/` ou configuração raiz.
-3. Execute testes: `pnpm test` e `pnpm typecheck`.
-4. Build para verificar: `pnpm build`.
-5. Carregue a extensão descompactada de `dist/` para testes manuais.
-
-### Adicionar funcionalidades
-
-- Mantenha o escopo de permissões mínimo (prefira `activeTab` sobre permissões mais amplas).
-- Use injeção de scripts sob demanda em vez de scripts de conteúdo sempre ativos.
-- Se adicionar recursos web acessíveis, atualize `extension/manifest.json`.
-- Adicione testes para nova funcionalidade (unitário/integração e E2E quando aplicável).
-- Certifique-se de que todo conteúdo derivado do usuário seja sanitizado com `escapeHtml` antes da renderização.
-
-### Estilo de código
-
-- Siga o estilo TypeScript / ESM existente.
-- Mantenha nomes de API exportados estáveis se usados por testes ou service worker.
-- Use `escapeHtml` para qualquer conteúdo derivado da página do usuário que seja renderizado na UI da extensão.
+Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para configuração de desenvolvimento, diretrizes de código e instruções de teste.
 
 ## Considerações de segurança
 
@@ -206,23 +208,18 @@ pnpm lint
 - Falhas do Axe-core são capturadas e retornam arrays vazios em vez de lançar
 - O modelo de permissões é mínimo: apenas `activeTab` + `scripting`
 - Nenhum dado é enviado para servidores externos; todo processamento é local
-- **Faltando:** Uma Política de Segurança de Conteúdo deve ser adicionada a manifest.json antes do envio para a loja
+- A Política de Segurança de Conteúdo é definida em `manifest.json` para as páginas da extensão
 
 ## Notas para mantenedores
 
 - `dist/` é deliberadamente ignorado pelo git e nunca deve ser commitado.
 - A extensão usa Manifest V3 com um script de service worker em segundo plano.
-- Testes E2E usam Chromium do Playwright; eles podem ser instáveis devido ao tempo de detecção de ID de extensão.
-- A extensão é testada especificamente contra Chrome; outros navegadores Chromium não são testados.
+- Os testes E2E rodam headless com o Chromium do Playwright e são estáveis em CI.
+- A extensão é testada especificamente contra o Chrome; outros navegadores Chromium não são testados.
 
 ## Problemas conhecidos
 
-- 2 testes unitários em popup.test.ts falham devido a casos extremos de tratamento de avisos (discrepâncias de comprimento de array esperado)
-- 2 testes E2E falham intermitentemente devido a problemas de detecção de ID de extensão no Playwright
-- Nenhum documento de política de privacidade (exigido para envio ao Chrome Web Store)
-- Nenhuma Política de Segurança de Conteúdo definida em manifest.json
 - Limites codificados (50 avisos no popup, 100 no interceptor) deveriam ser configuráveis
-- Nenhum CONTRIBUTING.md ou modelos de issues/PR
 - Nenhum limite de cobertura imposto em CI
 - Nenhum processo de versionamento/changelog definido
 - Tratamento de desinstalação/atualização não considerado
@@ -230,28 +227,19 @@ pnpm lint
 
 ## Lista de verificação de prontidão para produção
 
-**Bloqueadores (deve corrigir antes do envio para a loja):**
+**Bloqueadores (devem ser corrigidos antes do envio para a loja):**
 
-- Adicionar documento de política de privacidade
-- Adicionar Política de Segurança de Conteúdo a manifest.json
-- Corrigir 2 testes unitários falhando em popup.test.ts (tratamento de avisos)
-- Corrigir instabilidade de testes E2E (detecção de ID de extensão)
-- Adicionar CONTRIBUTING.md ou seção de contribuição
-- Adicionar modelos de issues/PR
-
-**Bom ter (melhoram a qualidade mas não bloqueiam):**
-
-- Tornar limites de avisos configuráveis
-- Impor limite de cobertura em CI
+- Testar em navegadores Chromium não-Chrome (Edge, Brave, etc.)
 - Definir processo de versionamento/changelog
-- Testar em Edge/Brave/outros navegadores Chromium
-- Considerar tratamento de desinstalação/atualização
-- Adicionar script de lint a package.json (já existe mas não documentado)
-- Melhorar UX popup para resultados de auditoria de acessibilidade
+- Adicionar tratamento de desinstalação/atualização
+
+**Bom ter (melhoram a qualidade, mas não bloqueiam):**
+
+- Tornar os limites de avisos configuráveis
+- Adicionar a imposição de limite de cobertura em CI
+- Melhorar o UX do popup para resultados de auditoria de acessibilidade
 - Adicionar cobertura E2E mais abrangente
 
 ---
-
-⚠️ **Nota de tradução:** Esta tradução foi atualizada estruturalmente para corresponder à nova versão em inglês, mas a precisão técnica das novas seções não foi verificada por falantes nativos. Uma revisão é recomendada antes de confiar totalmente nesta tradução para decisões técnicas.
 
 Esta extensão é mantida ativamente. Contribuições são bem-vindas, especialmente para os bloqueadores de prontidão para produção listados acima.

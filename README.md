@@ -32,6 +32,7 @@ When you open the DevTools panel or click the extension icon on a page that uses
 
 - Discovers tatami-a11y components by their `data-tatami-component` attribute
 - Runs Axe accessibility checks against each component using WCAG 2.1 AA/AAA and best-practice rules
+- Audits the extension's own UI against WCAG 2.2 AA (see [WCAG-2.2-AA-AUDIT-REPORT.md](WCAG-2.2-AA-AUDIT-REPORT.md))
 - Displays violations with impact levels (critical, serious, moderate, minor) and WCAG guidance
 - Generates copyable code snippets for fixing common accessibility issues
 - Captures tatami-specific console warnings in a dedicated panel
@@ -54,10 +55,11 @@ When you open the DevTools panel or click the extension icon on a page that uses
 
 **Test coverage:**
 
-- 145 unit/integration tests (144 passing, 1 failing in `manifest.test.ts` icon path assertion)
-- 14 E2E tests using Playwright (see CI status for current results)
+- 145 unit/integration tests (all passing)
+- 14 E2E tests using Playwright (all passing)
 - TypeScript compilation: clean (no errors)
 - Build system: Vite + TypeScript, outputs to `dist/`
+- CI: all jobs green on `main` (lint, typecheck, unit tests, E2E, dependency check, manifest validation)
 
 **Permission model:**
 
@@ -67,10 +69,9 @@ When you open the DevTools panel or click the extension icon on a page that uses
 
 **Known limitations:**
 
-- 1 unit test fails in `manifest.test.ts` (icon path assertion mismatch between manifest and test expectation)
-- E2E tests have intermittent failures due to extension ID detection timing in Playwright
 - Untested on non-Chrome Chromium browsers (Edge, Brave, etc.)
 - Warning limit hardcoded to 50 in popup, 100 in interceptor
+- No coverage threshold enforced in CI
 
 ## Privacy Policy
 
@@ -213,15 +214,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding guidelines,
 
 - `dist/` is deliberately git-ignored and should never be committed.
 - The extension uses Manifest V3 with a service worker background script.
-- E2E tests use Playwright's Chromium; they may be flaky due to extension ID detection timing.
+- E2E tests run headless with Playwright's Chromium and are stable in CI.
 - The extension is tested against Chrome specifically; other Chromium browsers are untested.
 
 ## Known issues
 
-- 1 unit test in `manifest.test.ts` fails due to icon path assertion mismatch between manifest and test expectation
-- 2 E2E tests fail intermittently due to extension ID detection issues in Playwright
 - Hardcoded limits (50 warnings in popup, 100 in interceptor) should be configurable
-- No issue/PR templates
 - No coverage threshold enforced in CI
 - No versioning/changelog process defined
 - Uninstall/update handling not considered
@@ -231,17 +229,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding guidelines,
 
 **Blockers (must fix before store submission):**
 
-- Fix 1 failing unit test in `manifest.test.ts` (icon path assertion)
-- Fix E2E test flakiness (extension ID detection)
-- Add issue/PR templates
+- Test on non-Chrome Chromium browsers (Edge, Brave, etc.)
+- Define versioning/changelog process
+- Add uninstall/update handling
 
 **Nice-to-haves (improve quality but not blocking):**
 
 - Make warning limits configurable
 - Add coverage threshold enforcement in CI
-- Define versioning/changelog process
-- Test on Edge/Brave/other Chromium browsers
-- Add uninstall/update handling
 - Improve popup UX for accessibility audit results
 - Add more comprehensive E2E coverage
 
