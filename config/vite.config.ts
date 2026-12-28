@@ -2,7 +2,7 @@
 import { build, defineConfig } from "vite";
 import { resolve } from "path";
 import { fileURLToPath } from "url";
-import { copyFileSync, existsSync, cpSync, mkdirSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, cpSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -83,6 +83,21 @@ export default defineConfig({
               },
             },
           });
+        }
+
+        // Stores reject packages whose manifest names a missing file
+        const manifest = JSON.parse(readFileSync(srcManifest, "utf8"));
+        const referenced: Array<string> = [
+          manifest.background.service_worker,
+          manifest.action.default_popup,
+          manifest.devtools_page,
+          ...Object.values<string>(manifest.icons),
+        ];
+        const missing = referenced.filter((file) => !existsSync(resolve(extensionDir, file)));
+        if (missing.length > 0) {
+          throw new Error(
+            `manifest.json names files missing from the build: ${missing.join(", ")}`,
+          );
         }
       },
     },

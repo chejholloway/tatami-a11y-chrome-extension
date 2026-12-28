@@ -1,6 +1,6 @@
 {
   "name": "Tatami-A11y DevTools Extension",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "manifest_version": 3,
   "description": "Accessibility audit panel and code snippet generator for tatami-a11y components",
   "permissions": ["activeTab", "scripting"],
@@ -22,18 +22,5 @@
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
-  },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "scanner.js",
-        "audit-panel.js",
-        "audit-panel.css",
-        "snippet-generator.js",
-        "warning-interceptor.js",
-        "quick-links.js"
-      ],
-      "matches": ["<all_urls>"]
-    }
-  ]
+  }
 }

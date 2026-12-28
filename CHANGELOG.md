@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-28
+
+### Fixed
+
+- The manifest no longer names `audit-panel.css`, a file the build does not include. Microsoft Edge Add-ons rejected the package because of it.
+- Extension files are no longer readable by websites. Nothing needed that access.
+
 ## [1.0.1] - 2026-12-28
 
 ### Fixed
