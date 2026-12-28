@@ -11,7 +11,7 @@
 1. 확장 프로그램 빌드: `pnpm build`
 2. Chrome를 열고 `chrome://extensions`로 이동합니다
 3. 개발자 모드 활성화
-4. "압축 해제된 확장 프로그램 로드"를 클릭하고 `dist/` 폴더를 선택합니다
+4. "압축 해제된 확장 프로그램 로드"를 클릭하고 `dist/extension/` 폴더를 선택합니다
 
 ## 팝업과 DevTools 패널 선택
 
@@ -147,7 +147,7 @@ element.style.backgroundColor = "#fff"; // White background
 
 ```bash
 pnpm build
-# Load dist/ as unpacked extension in Chrome
+# Load dist/extension/ as unpacked extension in Chrome
 ```
 
 **단계 2: 애플리케이션 열기**
@@ -210,7 +210,7 @@ element.style.backgroundColor = "#fff";
 **확장 프로그램이 로드되지 않음:**
 
 - 최근 `pnpm build`를 실행했는지 확인합니다
-- `dist/extension/`가 아닌 `dist/` 폴더를 선택했는지 확인합니다
+- `dist/`가 아닌 `dist/extension/` 폴더를 선택했는지 확인합니다
 - chrome://extensions에서 확장 프로그램을 다시 로드해 보세요
 
 **스캔에서 컴포넌트를 찾지 못함:**

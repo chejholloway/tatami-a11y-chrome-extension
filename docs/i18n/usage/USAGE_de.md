@@ -11,7 +11,7 @@ Kurze Zusammenfassung:
 1. Erweiterung erstellen: `pnpm build`
 2. Öffnen Sie Chrome und navigieren Sie zu `chrome://extensions`
 3. Aktivieren Sie den Entwicklermodus
-4. Klicken Sie auf "Entpackt laden" und wählen Sie den Ordner `dist/`
+4. Klicken Sie auf "Entpackt laden" und wählen Sie den Ordner `dist/extension/`
 
 ## Wahl zwischen Popup und DevTools-Panel
 
@@ -147,7 +147,7 @@ Lassen Sie uns ein realistisches Szenario durchgehen: Behebung eines Barrierefre
 
 ```bash
 pnpm build
-# Load dist/ as unpacked extension in Chrome
+# Load dist/extension/ as unpacked extension in Chrome
 ```
 
 **Schritt 2: Öffnen Sie Ihre Anwendung**
@@ -210,7 +210,7 @@ element.style.backgroundColor = "#fff";
 **Erweiterung wird nicht geladen:**
 
 - Stellen Sie sicher, dass Sie kürzlich `pnpm build` ausgeführt haben
-- Überprüfen Sie, dass Sie den Ordner `dist/` ausgewählt haben, nicht `dist/extension/`
+- Überprüfen Sie, dass Sie den Ordner `dist/extension/` ausgewählt haben, nicht `dist/`
 - Versuchen Sie, die Erweiterung von chrome://extensions neu zu laden
 
 **Scan findet keine Komponenten:**

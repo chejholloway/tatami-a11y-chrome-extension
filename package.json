@@ -20,7 +20,7 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm e2e && node scripts/validate-manifest.cjs"
   },
   "dependencies": {
-    "tatami-a11y": "^1.2.0"
+    "tatami-a11y": "^2.0.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

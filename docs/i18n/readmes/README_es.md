@@ -24,27 +24,16 @@ Un agradecimiento especial a [Mark Mind](https://www.markmind.dev/) por hacer po
 
 Una extensión de Chrome que audita los componentes de [tatami-a11y](https://github.com/chejholloway/tatami-a11y) en busca de problemas de accesibilidad. Escanea la pestaña activa en busca de componentes `tatami-a11y`, ejecuta comprobaciones automáticas de Axe y muestra los hallazgos con fragmentos de código correctivos accionables — a través de un panel de DevTools o de una ventana emergente, lo que mejor se adapte a tu forma de trabajar.
 
-## ⚠️ Antes de instalar: esto necesita una versión de `tatami-a11y` que aún no se ha publicado
+## Requisitos
 
-El escáner encuentra los componentes buscando el atributo
-`data-tatami-component` en la página. **Ese atributo no existe en el
-`tatami-a11y` (1.2.0) actualmente publicado.** Hasta que una versión de la
-biblioteca principal lo añada, esta extensión no encontrará ningún componente
-en una página real que ejecute el paquete publicado — todo lo demás (el panel,
-la ventana emergente, la interfaz de auditoría, el generador de fragmentos)
-funciona, pero el paso de detección en sí no tiene nada que detectar.
-
-Esta es la única cosa real que separa "construido y probado" de
-"útil en un sitio real". Se está trabajando en ello como un cambio
-separado y explícitamente revisado de la biblioteca principal — consulta
-`DATA_ATTR_PROPOSAL.md` una vez que exista o el issue de seguimiento del proyecto.
+La página que audites necesita `tatami-a11y` 1.2.2 o posterior. El escáner encuentra los componentes por su atributo `data-tatami-component`, que las versiones anteriores no añaden.
 
 ## Lo que hace
 
 Cuando abres el panel de DevTools o haces clic en el icono de la extensión en
 una página que usa componentes `tatami-a11y`, la extensión:
 
-- Descubre componentes `tatami-a11y` mediante `data-tatami-component` (pendiente de la versión principal anterior)
+- Descubre componentes `tatami-a11y` mediante `data-tatami-component`
 - Ejecuta comprobaciones de Axe contra cada componente usando las reglas WCAG 2.1 AA/AAA y las mejores prácticas
 - Muestra las violaciones con sus niveles de impacto y la guía de WCAG
 - Genera fragmentos de código copiables para violaciones comunes
@@ -65,13 +54,13 @@ Para ver el recorrido completo, consulta [USAGE_es.md](../usage/USAGE_es.md).
 - Interceptor de advertencias de consola (almacenado en búfer de 100 elementos)
 - Panel de enlaces rápidos
 - La interfaz propia de la extensión auditada contra WCAG 2.2 AA — consulta `WCAG-2.2-AA-AUDIT-REPORT.md`
-- 145 pruebas unitarias/de integración, 14 pruebas E2E, todas aprobadas; CI en verde en `main`
+- 150 pruebas unitarias/de integración, 8 pruebas E2E, todas aprobadas; CI en verde en `main`
 
 **Modelo de permisos:** solo `activeTab` + `scripting`. Inyección bajo demanda mediante el disparador de la ventana emergente o del panel — sin scripts de contenido siempre activos, sin permisos de host.
 
 **Limitaciones conocidas, expuestas con claridad:**
 
-- Requiere una actualización no publicada del núcleo de `tatami-a11y` (`data-tatami-component`) para detectar realmente los componentes — consulta la advertencia anterior
+- Las advertencias de consola se capturan a partir del primer escaneo; las anteriores no aparecen
 - Probado específicamente contra Chrome; los demás navegadores Chromium (Edge, Brave) aún no se han probado
 - Los límites del búfer de advertencias (50 en la ventana emergente, 100 en el interceptor) están codificados y no son configurables
 - No se aplica un umbral de cobertura en CI
@@ -101,7 +90,7 @@ Se genera la salida en `dist/`.
 1. `pnpm build`
 2. Chrome → `chrome://extensions`
 3. Activa el modo de desarrollador
-4. Load unpacked → selecciona `dist/`
+4. Load unpacked → selecciona `dist/extension/`
 
 ## Pruebas
 

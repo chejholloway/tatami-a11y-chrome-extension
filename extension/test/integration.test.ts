@@ -9,7 +9,7 @@ describe("Integration: On-Demand Injection Flow", () => {
 
   // Drive the real background message handler (as chrome would)
   function invokeBackground(
-    message: { type: string },
+    message: { type: string; tabId?: number },
     sender: object = { tab: { id: 123 } },
   ): Promise<any> {
     return new Promise((resolveResponse) => {
@@ -30,6 +30,23 @@ describe("Integration: On-Demand Injection Flow", () => {
       target: { tabId: 123 },
       files: ["content.js"],
     });
+  });
+
+  it("should use the tab named in the message, since popups have no sender.tab", async () => {
+    const response = await invokeBackground({ type: "ENSURE_CONTENT_SCRIPT", tabId: 7 }, {});
+
+    expect(response.success).toBe(true);
+    expect(mockScripting.executeScript).toHaveBeenCalledWith({
+      target: { tabId: 7 },
+      files: ["content.js"],
+    });
+  });
+
+  it("should return exactly true so Chrome keeps the response channel open", () => {
+    const sender = {} as chrome.runtime.MessageSender;
+    for (const type of ["ENSURE_CONTENT_SCRIPT", "GET_SCAN_RESULTS", "GET_WARNINGS"]) {
+      expect(handleRuntimeMessage({ type, tabId: 7 }, sender, () => {})).toBe(true);
+    }
   });
 
   it("should then get scan results after injection", async () => {
@@ -163,7 +180,9 @@ describe("Integration: Popup Flow", () => {
 
     await triggerScan();
 
-    expect(callOrder).toEqual(["ENSURE_CONTENT_SCRIPT", "GET_SCAN_RESULTS"]);
+    expect(callOrder).toEqual(["ENSURE_CONTENT_SCRIPT", "GET_SCAN_RESULTS", "GET_WARNINGS"]);
+    // A popup has no sender.tab, so every request has to name the tab.
+    for (const [message] of chrome.runtime.sendMessage.mock.calls) expect(message.tabId).toBe(1);
   });
 
   it("should show error if injection fails", async () => {
@@ -214,8 +233,7 @@ describe("Integration: Popup Flow", () => {
 
     await triggerScan();
 
-    // Status updates are tested in popup unit tests
-    expect(chrome.runtime.sendMessage).toHaveBeenCalledTimes(2);
+    expect(window.statusEl.textContent).toBe("Found 1 component(s)");
   });
 });
 
@@ -254,7 +272,7 @@ describe("Integration: Full Scan Flow", () => {
 
   // Drive the real background message handler (as chrome would)
   function invokeBackground(
-    message: { type: string },
+    message: { type: string; tabId?: number },
     sender: object = { tab: { id: 123 } },
   ): Promise<any> {
     return new Promise((resolveResponse) => {

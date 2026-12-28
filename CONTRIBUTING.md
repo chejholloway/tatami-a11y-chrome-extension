@@ -68,7 +68,7 @@ pnpm format
 
 ### Preview
 
-Because this is a Chrome extension, previewing inside the browser is handled by loading the unpacked extension from `dist/`.
+Because this is a Chrome extension, previewing inside the browser is handled by loading the unpacked extension from `dist/extension/`.
 
 1. Run the build:
    ```bash
@@ -76,7 +76,7 @@ Because this is a Chrome extension, previewing inside the browser is handled by 
    ```
 2. Open Chrome and go to `chrome://extensions`.
 3. Enable Developer mode.
-4. Click `Load unpacked` and select the `dist/` folder.
+4. Click `Load unpacked` and select the `dist/extension/` folder.
 
 ## Fixing Bugs
 
@@ -84,7 +84,7 @@ Because this is a Chrome extension, previewing inside the browser is handled by 
 2. Make your code change in `extension/` or root config.
 3. Run tests: `pnpm test` and `pnpm typecheck`.
 4. Build to verify: `pnpm build`.
-5. Load the unpacked extension from `dist/` for manual testing.
+5. Load the unpacked extension from `dist/extension/` for manual testing.
 
 ## Adding Features
 

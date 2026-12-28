@@ -11,7 +11,7 @@
 1. 构建扩展程序：`pnpm build`
 2. 打开 Chrome 并导航到 `chrome://extensions`
 3. 启用开发者模式
-4. 点击"加载已解压的扩展程序"并选择 `dist/` 文件夹
+4. 点击"加载已解压的扩展程序"并选择 `dist/extension/` 文件夹
 
 ## 在弹出窗口和 DevTools 面板之间选择
 
@@ -147,7 +147,7 @@ element.style.backgroundColor = "#fff"; // White background
 
 ```bash
 pnpm build
-# Load dist/ as unpacked extension in Chrome
+# Load dist/extension/ as unpacked extension in Chrome
 ```
 
 **步骤 2：打开您的应用程序**
@@ -210,7 +210,7 @@ element.style.backgroundColor = "#fff";
 **扩展程序未加载：**
 
 - 确保您最近运行了 `pnpm build`
-- 检查您选择了 `dist/` 文件夹，而不是 `dist/extension/`
+- 检查您选择了 `dist/extension/` 文件夹，而不是 `dist/`
 - 尝试从 chrome://extensions 重新加载扩展程序
 
 **扫描未找到组件：**

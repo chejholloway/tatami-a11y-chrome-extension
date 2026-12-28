@@ -24,27 +24,16 @@ Un remerciement spécial à [Mark Mind](https://www.markmind.dev/) pour avoir re
 
 Une extension Chrome qui audite les composants [tatami-a11y](https://github.com/chejholloway/tatami-a11y) pour les problèmes d'accessibilité. Elle scanne l'onglet actif à la recherche de composants `tatami-a11y`, exécute des vérifications Axe automatisées et affiche les résultats avec des extraits de code correctifs actionnables — via un panneau DevTools ou une popup, selon ce qui correspond le mieux à votre façon de travailler.
 
-## ⚠️ Avant d'installer : cela nécessite une version de `tatami-a11y` qui n'a pas encore été publiée
+## Prérequis
 
-Le scanner trouve les composants en cherchant un attribut
-`data-tatami-component` sur la page. **Cet attribut n'existe pas dans le
-`tatami-a11y` (1.2.0) actuellement publié.** Jusqu'à ce qu'une version de la
-bibliothèque principale l'ajoute, cette extension ne trouvera aucun composant
-sur une page réelle exécutant le paquet publié — tout le reste (le panneau,
-la popup, l'interface d'audit, le générateur d'extraits) fonctionne, mais
-l'étape de détection proprement dite n'a encore rien à détecter.
-
-C'est la seule vraie chose qui sépare « construit et testé » de
-« utile sur un vrai site ». Ce travail est en cours en tant que changement
-séparé et explicitement revu de la bibliothèque principale — voir
-`DATA_ATTR_PROPOSAL.md` dès qu'il existe, ou l'issue de suivi du projet.
+La page à auditer doit utiliser `tatami-a11y` 1.2.2 ou une version plus récente. Le scanner repère les composants grâce à leur attribut `data-tatami-component`, que les versions antérieures n'ajoutent pas.
 
 ## Ce qu'elle fait
 
 Quand vous ouvrez le panneau DevTools ou cliquez sur l'icône de l'extension
 sur une page qui utilise des composants `tatami-a11y`, l'extension :
 
-- Découvre les composants `tatami-a11y` via `data-tatami-component` (en attendant la version principale ci-dessus)
+- Découvre les composants `tatami-a11y` via `data-tatami-component`
 - Exécute des vérifications Axe contre chaque composant en utilisant les règles WCAG 2.1 AA/AAA et les meilleures pratiques
 - Affiche les violations avec les niveaux d'impact et les recommandations WCAG
 - Génère des extraits de code copiables pour les violations courantes
@@ -65,13 +54,13 @@ Pour la visite guidée complète, voir [USAGE.md](../../../USAGE.md).
 - Intercepteur d'avertissements de console (mis en tampon à 100 éléments)
 - Tableau de bord de liens rapides
 - L'interface propre de l'extension audité contre WCAG 2.2 AA — voir `WCAG-2.2-AA-AUDIT-REPORT.md`
-- 145 tests unitaires/d'intégration, 14 tests E2E, tous réussis ; CI vert sur `main`
+- 150 tests unitaires/d'intégration, 8 tests E2E, tous réussis ; CI vert sur `main`
 
 **Modèle de permissions :** uniquement `activeTab` + `scripting`. Injection à la demande via le déclencheur popup ou panneau — pas de scripts de contenu toujours actifs, pas de permissions d'hôte.
 
 **Limitations connues, énoncées clairement :**
 
-- Nécessite une mise à jour non publiée de la bibliothèque principale `tatami-a11y` (`data-tatami-component`) pour détecter réellement les composants — voir l'avertissement ci-dessus
+- Les avertissements de la console sont capturés à partir du premier scan ; les précédents n'apparaissent pas
 - Testé spécifiquement contre Chrome ; les autres navigateurs Chromium (Edge, Brave) n'ont pas été essayés
 - Les limites du tampon d'avertissements (50 dans la popup, 100 dans l'intercepteur) sont codées en dur, non configurables
 - Aucun seuil de couverture appliqué dans CI
@@ -101,7 +90,7 @@ Génère la sortie dans `dist/`.
 1. `pnpm build`
 2. Chrome → `chrome://extensions`
 3. Activez le mode développeur
-4. Load unpacked → sélectionnez `dist/`
+4. Load unpacked → sélectionnez `dist/extension/`
 
 ## Tests
 

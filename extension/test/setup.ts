@@ -133,6 +133,7 @@ beforeEach(() => {
   });
 
   mockScripting.executeScript.mockResolvedValue([]);
+  mockTabs.query.mockResolvedValue([{ id: 1, url: "https://example.com" }]);
 
   // Restore onMessage listener plumbing (resetAllMocks in afterEach strips these)
   mockRuntime.onMessage.addListener.mockImplementation((listener) => {

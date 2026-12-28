@@ -209,7 +209,7 @@ export function findTatamiInstances(element: Element): Map<string, unknown> {
  */
 export async function scanPage(): Promise<Array<ScanResult>> {
   const components = document.querySelectorAll?.("[data-tatami-component]") ?? [];
-  const scanPromises = Array.from(components).map(async (element): Promise<ScanResult | null> => {
+  const scanElement = async (element: Element): Promise<ScanResult | null> => {
     const componentName = element.getAttribute("data-tatami-component");
     if (!componentName) return null;
     const violations = await runAxeCheck(element);
@@ -222,11 +222,14 @@ export async function scanPage(): Promise<Array<ScanResult>> {
       violations,
       instance,
     };
-  });
+  };
 
-  const results = (await Promise.all(scanPromises)).filter(
-    (result): result is ScanResult => result !== null,
-  );
+  // One at a time: axe refuses to start a run while another is in progress.
+  const results: Array<ScanResult> = [];
+  for (const element of components) {
+    const result = await scanElement(element);
+    if (result) results.push(result);
+  }
 
   scanResults = results;
   return results;

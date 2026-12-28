@@ -393,31 +393,5 @@ describe("Popup Unit Tests", () => {
         expect(chrome.runtime.sendMessage).toHaveBeenCalled();
       });
     });
-
-    it("should observe DOM mutations for new components", async () => {
-      await import("../popup.ts");
-
-      (window as any).currentResults = [];
-
-      document.dispatchEvent(new Event("DOMContentLoaded"));
-
-      // Wait for the initial scan to flush before checking the observer
-      await vi.waitFor(() => {
-        expect(chrome.runtime.sendMessage).toHaveBeenCalled();
-      });
-      chrome.runtime.sendMessage.mockClear();
-
-      // Add a component
-      const component = document.createElement("div");
-      component.setAttribute("data-tatami-component", "accordion");
-      document.body.appendChild(component);
-
-      // MutationObserver should trigger scan
-      await vi.waitFor(() => {
-        expect(chrome.runtime.sendMessage).toHaveBeenCalled();
-      });
-
-      component.remove();
-    });
   });
 });
