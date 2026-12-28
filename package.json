@@ -3,6 +3,7 @@
   "version": "1.0.1",
   "private": true,
   "description": "Accessibility audit panel for tatami-a11y components",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "tsc -p config/tsconfig.json && vite build --config config/vite.config.ts",
