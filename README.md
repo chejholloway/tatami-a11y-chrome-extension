@@ -122,6 +122,12 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md).
 - Minimal permission model; no external data transmission
 - CSP defined for extension pages in `manifest.json`
 
+## License
+
+MIT. See [LICENSE](./LICENSE).
+
+The built extension includes [axe-core](https://github.com/dequelabs/axe-core), which is licensed under MPL 2.0.
+
 ---
 
 This extension is actively maintained. Contributions welcome.
