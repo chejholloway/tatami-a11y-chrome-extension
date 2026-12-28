@@ -1,6 +1,6 @@
 {
   "name": "tatami-a11y-chrome-extension",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Accessibility audit panel for tatami-a11y components",
   "license": "MIT",

@@ -98,24 +98,8 @@ describe("Manifest Validation", () => {
   });
 
   describe("Web accessible resources", () => {
-    it("should have web_accessible_resources configured", () => {
-      expect(manifest.web_accessible_resources).toBeDefined();
-      expect(Array.isArray(manifest.web_accessible_resources)).toBe(true);
-    });
-
-    it("should only expose necessary resources", () => {
-      const resources = manifest.web_accessible_resources[0]?.resources;
-      expect(resources).toContain("scanner.js");
-      expect(resources).toContain("audit-panel.js");
-      expect(resources).toContain("audit-panel.css");
-      expect(resources).toContain("snippet-generator.js");
-      expect(resources).toContain("warning-interceptor.js");
-      expect(resources).toContain("quick-links.js");
-    });
-
-    it("should scope web_accessible_resources to all_urls for injection", () => {
-      const matches = manifest.web_accessible_resources[0]?.matches;
-      expect(matches).toEqual(["<all_urls>"]);
+    it("should not expose extension files to websites", () => {
+      expect(manifest.web_accessible_resources).toBeUndefined();
     });
   });
 
