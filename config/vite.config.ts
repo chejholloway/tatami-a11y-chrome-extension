@@ -34,7 +34,6 @@ export default defineConfig({
     },
   },
   publicDir: "extension/public",
-  assetsInclude: ["**/*.woff2"],
   plugins: [
     {
       name: "copy-extension-files",

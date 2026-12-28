@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-28
+
 ### Fixed
 
 - The popup can scan pages again: it now tells the background worker which tab to use, where every scan previously ended in "Scan failed".
@@ -14,6 +16,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Console warnings from the page are captured and listed, and Inspect in the popup outlines the element on the page.
 - Selectors are unique and escaped, so Inspect finds the right element.
 - The DevTools panel icon and the Privacy link.
+- The privacy policy links to this repository and says how long captured warnings are kept.
+
+### Removed
+
+- The custom font in the DevTools panel. Its files were damaged, so the panel already used the system monospace font.
 
 ### Changed
 

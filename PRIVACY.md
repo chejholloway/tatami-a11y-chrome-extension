@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: August 3, 2026
+Last updated: December 28, 2026
 
 ## Overview
 
@@ -15,11 +15,11 @@ The extension requests the following permissions:
 
 ## What Data We Access
 
-When you click the extension icon on a webpage:
+When you click the extension icon on a webpage, or press "Scan Page" in the DevTools panel:
 
 1. The extension scans the current tab's DOM for elements with the `data-tatami-component` attribute
 2. It runs the Axe-core accessibility library against those elements to detect WCAG violations
-3. It captures console warnings that contain "tatami-a11y" in their message
+3. From then until you reload or leave the page, it captures console warnings that mention tatami or related accessibility terms, such as "aria-"
 
 ## Data Processing and Storage
 
@@ -28,7 +28,8 @@ When you click the extension icon on a webpage:
 - Processes all data within your browser using JavaScript
 - Does not transmit any data to external servers
 - Does not store any data persistently
-- Discards all scan results and captured warnings when the popup is closed
+- Discards scan results shown in the popup or panel when you close it
+- Keeps captured warnings (up to 100) in the memory of the page itself until you reload or leave it
 
 ## Data Sharing
 
@@ -45,7 +46,7 @@ Both libraries run locally in your browser. Neither library transmits data to ex
 
 ## Data Retention
 
-The extension does not retain any data. All scan results and console warnings are held only in memory while the popup is open and are immediately discarded when you close the popup.
+The extension does not retain any data. Scan results and console warnings are held only in memory. They are gone once you close the popup or panel and reload or leave the page.
 
 ## Your Rights
 
@@ -61,7 +62,7 @@ We may update this privacy policy from time to time. We will notify users of any
 
 ## Contact
 
-If you have questions about this privacy policy, please contact us through the extension's GitHub repository: https://github.com/yourusername/tatami-a11y-chrome-extension
+If you have questions about this privacy policy, please contact us through the extension's GitHub repository: https://github.com/chejholloway/tatami-a11y-chrome-extension
 
 ## Compliance Statement
 
