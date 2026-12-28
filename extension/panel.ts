@@ -1,23 +1,7 @@
 import { announce, checkReducedMotion, onReducedMotionChange } from "tatami-a11y";
 
-interface ScanResult {
-  component: string;
-  selector: string;
-  violations: Array<{
-    id: string;
-    impact: "critical" | "serious" | "moderate" | "minor";
-    description: string;
-    help: string;
-    helpUrl: string;
-    nodes: Array<{ target: Array<string>; html: string }>;
-  }>;
-}
-
-interface Warning {
-  message: string;
-  source: string;
-  timestamp: number;
-}
+import { scanInspectedPage } from "./inspected-page";
+import type { AuditResult as ScanResult, AuditWarning as Warning } from "./results";
 
 declare global {
   interface Window {
@@ -28,17 +12,18 @@ declare global {
     warningList: HTMLElement;
     statusEl: HTMLElement;
     scanBtn: HTMLButtonElement;
-    backgroundPort: chrome.runtime.Port;
   }
 }
 
 window.currentResults ??= [];
 window.currentWarnings ??= [];
-window.componentList ??= getRequiredElement("componentList");
-window.emptyState ??= getRequiredElement("emptyState");
-window.warningList ??= getRequiredElement("warningList");
-window.statusEl ??= getRequiredElement("status");
-window.scanBtn ??= getRequiredElement("scanBtn") as HTMLButtonElement;
+// Not `??=`: browsers expose elements by id on `window`, so these would look
+// already set, then turn undefined once the element leaves the page.
+window.componentList = getRequiredElement("componentList");
+window.emptyState = getRequiredElement("emptyState");
+window.warningList = getRequiredElement("warningList");
+window.statusEl = getRequiredElement("status");
+window.scanBtn = getRequiredElement("scanBtn") as HTMLButtonElement;
 
 function getRequiredElement(id: string): HTMLElement {
   const element = document.getElementById(id);
@@ -56,32 +41,6 @@ if (
   throw new Error("Missing required panel elements");
 }
 
-// Establish connection to background service worker
-window.backgroundPort = chrome.runtime.connect({ name: "devtools-panel" });
-
-window.backgroundPort.onMessage.addListener((message) => {
-  if (message.type === "SCAN_RESULTS") {
-    if (message.success && message.results) {
-      window.currentResults = message.results;
-      renderComponents();
-      setStatus(`Found ${window.currentResults.length} component(s)`, "ready");
-      announce(
-        `Scan complete. Found ${window.currentResults.length} component${window.currentResults.length !== 1 ? "s" : ""}`,
-      );
-    } else {
-      setStatus("Scan failed", "error");
-      console.error(message.error);
-    }
-    window.scanBtn.disabled = false;
-  }
-});
-
-window.backgroundPort.onDisconnect.addListener(() => {
-  console.log("Disconnected from background service worker");
-  // Attempt to reconnect
-  window.backgroundPort = chrome.runtime.connect({ name: "devtools-panel" });
-});
-
 export function setStatus(text: string, className: "ready" | "scanning" | "error" = "ready"): void {
   window.statusEl.textContent = text;
   window.statusEl.className = `status ${className}`;
@@ -92,20 +51,18 @@ export async function triggerScan(): Promise<void> {
   window.scanBtn.disabled = true;
 
   try {
-    const tabId = chrome.devtools.inspectedWindow.tabId;
-    if (!tabId) {
-      throw new Error("No tab ID available");
-    }
-
-    // Send scan request via port to background
-    window.backgroundPort.postMessage({
-      type: "SCAN_REQUEST",
-      tabId: tabId,
-    });
+    const { results, warnings } = await scanInspectedPage();
+    window.currentResults = results;
+    window.currentWarnings = warnings;
+    renderComponents();
+    renderWarnings();
+    setStatus(`Found ${results.length} component(s)`, "ready");
+    announce(`Scan complete. Found ${results.length} component${results.length !== 1 ? "s" : ""}`);
   } catch (error) {
     setStatus("Scan failed", "error");
-    window.scanBtn.disabled = false;
     console.error(error);
+  } finally {
+    window.scanBtn.disabled = false;
   }
 }
 
@@ -116,6 +73,7 @@ window.scanBtn.addEventListener("click", () => {
 
 export function renderComponents(): void {
   if (window.currentResults.length === 0) {
+    window.componentList.replaceChildren(window.emptyState);
     window.emptyState.style.display = "block";
     return;
   }
@@ -132,14 +90,14 @@ export function renderComponents(): void {
       );
 
       const violationCount = result.violations.length;
-      const countClass = violationCount === 0 ? "none" : maxImpact;
+      const countClass = result.error ? "serious" : violationCount === 0 ? "none" : maxImpact;
 
       return `
       <div class="component-item" data-selector="${escapeHtml(result.selector)}">
         <div class="component-header">
           <span class="component-name">${escapeHtml(result.component)}</span>
           <span class="violation-count ${countClass}">
-            ${violationCount} violation${violationCount !== 1 ? "s" : ""}
+            ${result.error ? "check failed" : `${violationCount} violation${violationCount !== 1 ? "s" : ""}`}
           </span>
         </div>
         ${
@@ -156,7 +114,7 @@ export function renderComponents(): void {
                 <div class="violation-actions">
                   <button class="btn btn-primary copy-fix" data-violation='${escapeHtml(JSON.stringify(violation))}'>Copy Fix</button>
                   <button class="btn btn-secondary inspect-el" data-selector="${escapeHtml(result.selector)}">Inspect</button>
-                  <a class="btn btn-ghost" href="${violation.helpUrl}" target="_blank">WCAG Ref</a>
+                  <a class="btn btn-ghost" href="${escapeHtml(violation.helpUrl)}" target="_blank">WCAG Ref</a>
                 </div>
               </div>
             `,
@@ -320,7 +278,7 @@ element.setAttribute('tabindex', '-1');`,
 
 export function inspectElement(selector: string): void {
   chrome.devtools.inspectedWindow.eval(
-    `inspect(document.querySelector('${selector.replace(/'/g, "\\'")}))`,
+    `inspect(document.querySelector(${JSON.stringify(selector)}))`,
     (result, error) => {
       if (error) {
         console.error("Failed to inspect element:", error);

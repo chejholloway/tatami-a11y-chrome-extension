@@ -4,8 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- The popup can scan pages again: it now tells the background worker which tab to use, where every scan previously ended in "Scan failed".
+- The content script is bundled into one file. Chrome rejected the previous build because injected scripts cannot use `import`.
+- Components are checked one at a time. axe refuses overlapping runs, so all but the first were reported as having 0 violations.
+- A check that fails is shown as "check failed" instead of 0 violations.
+- The DevTools panel scans through `chrome.devtools.inspectedWindow`, since opening DevTools does not grant `activeTab`. A second scan no longer crashes the panel.
+- Console warnings from the page are captured and listed, and Inspect in the popup outlines the element on the page.
+- Selectors are unique and escaped, so Inspect finds the right element.
+- The DevTools panel icon and the Privacy link.
+
 ### Changed
 
+- Detection works with `tatami-a11y` 1.2.2 and newer, which set `data-tatami-component`. The extension itself now uses 2.0.1.
+- E2E tests scan real components from the published `tatami-a11y` package instead of only checking the popup title.
 - Rewrote `README.md` to state the current state honestly, including the prominent `data-tatami-component` warning near the top; all 8 translations updated to match.
 - Replaced the broken, non-failing ESLint step in CI with the project's real lint command (`pnpm lint`, oxlint) and added `.oxlintrc.json` so the gate genuinely fails on violations.
 - Added `web_accessible_resources` coverage to `scripts/validate-manifest.cjs` and wired the manifest-validation CI job to the shared script.

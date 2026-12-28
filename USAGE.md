@@ -11,7 +11,7 @@ Quick summary:
 1. Build the extension: `pnpm build`
 2. Open Chrome and navigate to `chrome://extensions`
 3. Enable Developer mode
-4. Click "Load unpacked" and select the `dist/` folder
+4. Click "Load unpacked" and select the `dist/extension/` folder
 
 ## Choosing Between Popup and DevTools Panel
 
@@ -147,7 +147,7 @@ Let's walk through a realistic scenario: fixing an accessibility issue in a dial
 
 ```bash
 pnpm build
-# Load dist/ as unpacked extension in Chrome
+# Load dist/extension/ as unpacked extension in Chrome
 ```
 
 **Step 2: Open your application**
@@ -210,7 +210,7 @@ element.style.backgroundColor = "#fff";
 **Extension not loading:**
 
 - Ensure you've run `pnpm build` recently
-- Check that you selected the `dist/` folder, not `dist/extension/`
+- Check that you selected the `dist/extension/` folder, not `dist/`
 - Try reloading the extension from chrome://extensions
 
 **Scan finds no components:**

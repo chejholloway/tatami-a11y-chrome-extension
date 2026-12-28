@@ -24,24 +24,16 @@
 
 一个用于审计 [tatami-a11y](https://github.com/chejholloway/tatami-a11y) 组件可访问性问题的 Chrome 扩展。它会扫描活动标签页中的 `tatami-a11y` 组件，运行自动化的 Axe 检查，并通过 DevTools 面板或弹出窗口（随您方便）显示带有可操作修复代码片段的结果。
 
-## ⚠️ 安装前须知：这需要一个尚未发布的 `tatami-a11y` 版本
+## 要求
 
-扫描器通过在页面上查找 `data-tatami-component`
-属性来发现组件。**该属性在当前已发布的 `tatami-a11y`（1.2.0）中并不存在。**
-在核心库发布并添加该属性之前，这个扩展在运行已发布包的真实页面上将找不到任何组件——
-其他一切（面板、弹出窗口、审计 UI、片段生成器）都能正常工作，但实际的检测步骤
-目前无组件可检测。
-
-这是横亘在「已构建并通过测试」与「对真实站点有用」之间
-唯一真正的障碍。它正作为对核心库的一项独立、经过明确审查的改动进行中——
-请参阅 `DATA_ATTR_PROPOSAL.md`（一旦存在）或项目的跟踪问题。
+被审计的页面需要使用 `tatami-a11y` 1.2.2 或更高版本。扫描器通过 `data-tatami-component` 属性查找组件，而更早的版本不会设置该属性。
 
 ## 它的功能
 
 当您在使用了 `tatami-a11y` 组件的页面上打开 DevTools 面板或点击扩展
 图标时，扩展会：
 
-- 通过 `data-tatami-component` 发现 `tatami-a11y` 组件（待上述核心库发布后生效）
+- 通过 `data-tatami-component` 发现 `tatami-a11y` 组件
 - 使用 WCAG 2.1 AA/AAA 和最佳实践规则对每个组件运行 Axe 检查
 - 显示带有影响级别和 WCAG 指导的违规项
 - 为常见违规项生成可复制的修复代码片段
@@ -62,13 +54,13 @@
 - 控制台警告拦截器（缓冲至 100 项）
 - 快捷链接面板
 - 扩展自身 UI 已按 WCAG 2.2 AA 审计 — 参见 `WCAG-2.2-AA-AUDIT-REPORT.md`
-- 145 个单元/集成测试、14 个 E2E 测试全部通过；CI 在 `main` 分支上为绿色
+- 150 个单元/集成测试、8 个 E2E 测试全部通过；CI 在 `main` 分支上为绿色
 
 **权限模型：** 仅 `activeTab` + `scripting`。通过弹出窗口或面板触发按需注入——无始终运行的内容脚本，无主机权限。
 
 **已知限制，如实说明：**
 
-- 需要尚未发布的 `tatami-a11y` 核心更新（`data-tatami-component`）才能真正检测组件——参见上方警告
+- 控制台警告从首次扫描开始捕获，此前的警告不会显示
 - 专门针对 Chrome 测试；其他 Chromium 浏览器（Edge、Brave）尚未尝试
 - 警告缓冲区限制（弹出窗口 50、拦截器 100）为硬编码，不可配置
 - CI 中未强制执行覆盖率阈值
@@ -98,7 +90,7 @@ pnpm build
 1. `pnpm build`
 2. Chrome → `chrome://extensions`
 3. 启用开发者模式
-4. 点击「Load unpacked」→ 选择 `dist/`
+4. 点击「Load unpacked」→ 选择 `dist/extension/`
 
 ## 测试
 

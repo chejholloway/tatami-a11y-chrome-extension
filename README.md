@@ -24,27 +24,16 @@ A special thanks to [Mark Mind](https://www.markmind.dev/) for making these tran
 
 A Chrome extension that audits [tatami-a11y](https://github.com/chejholloway/tatami-a11y) components for accessibility issues. It scans the active tab for `tatami-a11y` components, runs automated Axe checks, and shows findings with actionable fix snippets — through a DevTools panel or a popup, whichever fits how you work.
 
-## ⚠️ Before you install: this needs a `tatami-a11y` release that hasn't shipped yet
+## Requirements
 
-The scanner finds components by looking for a `data-tatami-component`
-attribute on the page. **That attribute does not exist in the currently
-published `tatami-a11y` (1.2.0).** Until a core library release adds it,
-this extension will not find any components on a real page running the
-published package — everything else (the panel, the popup, the audit
-UI, the snippet generator) works, but the actual detection step has
-nothing to detect yet.
-
-This is the one real thing standing between "built and tested" and
-"useful against a real site." It's being worked on as a separate,
-explicitly-reviewed change to the core library — see
-`DATA_ATTR_PROPOSAL.md` once it exists, or the project's tracking issue.
+The page you audit needs `tatami-a11y` 1.2.2 or newer. The scanner finds components by their `data-tatami-component` attribute, which earlier versions don't set.
 
 ## What it does
 
 When you open the DevTools panel or click the extension icon on a page
 using `tatami-a11y` components, the extension:
 
-- Discovers `tatami-a11y` components via `data-tatami-component` (pending the core release above)
+- Discovers `tatami-a11y` components via `data-tatami-component`
 - Runs Axe checks against each one using WCAG 2.1 AA/AAA and best-practice rules
 - Shows violations with impact levels and WCAG guidance
 - Generates copyable fix snippets for common violations
@@ -65,13 +54,13 @@ See [USAGE.md](./USAGE.md) for the full walkthrough.
 - Console-warning interceptor (buffered to 100 items)
 - Quick-links dashboard
 - The extension's own UI audited against WCAG 2.2 AA — see `WCAG-2.2-AA-AUDIT-REPORT.md`
-- 145 unit/integration tests, 14 E2E tests, all passing; CI green on `main`
+- 150 unit/integration tests, 8 E2E tests, all passing; CI green on `main`
 
 **Permission model:** `activeTab` + `scripting` only. On-demand injection via the popup or panel trigger — no always-on content scripts, no host permissions.
 
 **Known limitations, plainly stated:**
 
-- Requires an unreleased `tatami-a11y` core update (`data-tatami-component`) to actually detect components — see the warning above
+- Console warnings are captured from the first scan onwards, so anything logged before it is not listed
 - Tested against Chrome specifically; other Chromium browsers (Edge, Brave) haven't been tried
 - Warning buffer limits (50 in the popup, 100 in the interceptor) are hardcoded, not configurable
 - No coverage threshold enforced in CI
@@ -101,7 +90,7 @@ Outputs to `dist/`.
 1. `pnpm build`
 2. Chrome → `chrome://extensions`
 3. Enable Developer mode
-4. Load unpacked → select `dist/`
+4. Load unpacked → select `dist/extension/`
 
 ## Testing
 

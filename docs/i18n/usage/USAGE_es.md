@@ -11,7 +11,7 @@ Resumen rápido:
 1. Compile la extensión: `pnpm build`
 2. Abra Chrome y navegue a `chrome://extensions`
 3. Habilite el modo de desarrollador
-4. Haga clic en "Load unpacked" y seleccione la carpeta `dist/`
+4. Haga clic en "Load unpacked" y seleccione la carpeta `dist/extension/`
 
 ## Elegir Entre Popup y Panel de DevTools
 
@@ -147,7 +147,7 @@ Recorramos un escenario realista: corrigiendo un problema de accesibilidad en un
 
 ```bash
 pnpm build
-# Load dist/ as unpacked extension in Chrome
+# Load dist/extension/ as unpacked extension in Chrome
 ```
 
 **Paso 2: Abra su aplicación**
@@ -210,7 +210,7 @@ element.style.backgroundColor = "#fff";
 **La extensión no carga:**
 
 - Asegúrese de haber ejecutado `pnpm build` recientemente
-- Verifique que seleccionó la carpeta `dist/`, no `dist/extension/`
+- Verifique que seleccionó la carpeta `dist/extension/`, no `dist/`
 - Intente recargar la extensión desde chrome://extensions
 
 **El escaneo no encuentra componentes:**

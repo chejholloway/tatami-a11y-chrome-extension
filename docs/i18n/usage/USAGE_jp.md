@@ -11,7 +11,7 @@
 1. 拡張機能をビルドする：`pnpm build`
 2. Chromeを開き、`chrome://extensions`に移動します
 3. デベロッパーモードを有効にします
-4. 「パッケージ化されていない拡張機能を読み込む」をクリックし、`dist/`フォルダを選択します
+4. 「パッケージ化されていない拡張機能を読み込む」をクリックし、`dist/extension/`フォルダを選択します
 
 ## ポップアップとDevToolsパネルの選択
 
@@ -147,7 +147,7 @@ element.style.backgroundColor = "#fff"; // White background
 
 ```bash
 pnpm build
-# Load dist/ as unpacked extension in Chrome
+# Load dist/extension/ as unpacked extension in Chrome
 ```
 
 **ステップ2：アプリケーションを開く**
@@ -210,7 +210,7 @@ element.style.backgroundColor = "#fff";
 **拡張機能が読み込まれない：**
 
 - 最近`pnpm build`を実行したことを確認します
-- `dist/extension/`ではなく`dist/`フォルダを選択したことを確認します
+- `dist/`ではなく`dist/extension/`フォルダを選択したことを確認します
 - chrome://extensionsから拡張機能を再読み込みしてみてください
 
 **スキャンでコンポーネントが見つからない：**

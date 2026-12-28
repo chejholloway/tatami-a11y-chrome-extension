@@ -1,23 +1,7 @@
 import { announce, checkReducedMotion, onReducedMotionChange } from "tatami-a11y";
 
-interface ScanResult {
-  component: string;
-  selector: string;
-  violations: Array<{
-    id: string;
-    impact: "critical" | "serious" | "moderate" | "minor";
-    description: string;
-    help: string;
-    helpUrl: string;
-    nodes: Array<{ target: Array<string>; html: string }>;
-  }>;
-}
-
-interface Warning {
-  message: string;
-  source: string;
-  timestamp: number;
-}
+import { normalizeResults, normalizeWarnings } from "./results";
+import type { AuditResult as ScanResult, AuditWarning as Warning } from "./results";
 
 declare global {
   interface Window {
@@ -32,10 +16,12 @@ declare global {
 
 window.currentResults ??= [];
 window.currentWarnings ??= [];
-window.componentList ??= getRequiredElement("componentList");
-window.emptyState ??= getRequiredElement("emptyState");
-window.warningList ??= getRequiredElement("warningList");
-window.statusEl ??= getRequiredElement("status");
+// Not `??=`: browsers expose elements by id on `window`, so these would look
+// already set, then turn undefined once the element leaves the page.
+window.componentList = getRequiredElement("componentList");
+window.emptyState = getRequiredElement("emptyState");
+window.warningList = getRequiredElement("warningList");
+window.statusEl = getRequiredElement("status");
 
 function getRequiredElement(id: string): HTMLElement {
   const element = document.getElementById(id);
@@ -58,17 +44,26 @@ export function setStatus(text: string, className: "ready" | "scanning" | "error
   window.statusEl.className = `status ${className}`;
 }
 
+let scannedTabId: number | undefined;
+
 export async function triggerScan(): Promise<void> {
   setStatus("Scanning...", "scanning");
   try {
-    const injectResponse = await chrome.runtime.sendMessage({ type: "ENSURE_CONTENT_SCRIPT" });
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    scannedTabId = tab?.id;
+    const tabId = scannedTabId;
+
+    const injectResponse = await chrome.runtime.sendMessage({
+      type: "ENSURE_CONTENT_SCRIPT",
+      tabId,
+    });
     if (!injectResponse.success) {
       throw new Error(injectResponse.error || "Content script injection failed");
     }
 
-    const response = await chrome.runtime.sendMessage({ type: "GET_SCAN_RESULTS" });
+    const response = await chrome.runtime.sendMessage({ type: "GET_SCAN_RESULTS", tabId });
     if (response.success && response.results) {
-      window.currentResults = response.results;
+      window.currentResults = normalizeResults(response.results);
       renderComponents();
       setStatus(`Found ${window.currentResults.length} component(s)`, "ready");
       announce(
@@ -76,6 +71,12 @@ export async function triggerScan(): Promise<void> {
       );
     } else {
       throw new Error(response.error || "Scan failed");
+    }
+
+    const captured = await chrome.runtime.sendMessage({ type: "GET_WARNINGS", tabId });
+    if (captured?.success) {
+      window.currentWarnings = normalizeWarnings(captured.warnings).slice(0, 50);
+      renderWarnings();
     }
   } catch (error) {
     setStatus("Scan failed", "error");
@@ -85,6 +86,7 @@ export async function triggerScan(): Promise<void> {
 
 export function renderComponents(): void {
   if (window.currentResults.length === 0) {
+    window.componentList.replaceChildren(window.emptyState);
     window.emptyState.style.display = "block";
     return;
   }
@@ -101,14 +103,14 @@ export function renderComponents(): void {
       );
 
       const violationCount = result.violations.length;
-      const countClass = violationCount === 0 ? "none" : maxImpact;
+      const countClass = result.error ? "serious" : violationCount === 0 ? "none" : maxImpact;
 
       return `
       <div class="component-item" data-selector="${escapeHtml(result.selector)}">
         <div class="component-header">
           <span class="component-name">${escapeHtml(result.component)}</span>
           <span class="violation-count ${countClass}">
-            ${violationCount} violation${violationCount !== 1 ? "s" : ""}
+            ${result.error ? "check failed" : `${violationCount} violation${violationCount !== 1 ? "s" : ""}`}
           </span>
         </div>
         ${
@@ -125,7 +127,7 @@ export function renderComponents(): void {
                 <div class="violation-actions">
                   <button class="btn btn-primary copy-fix" data-violation='${escapeHtml(JSON.stringify(violation))}'>Copy Fix</button>
                   <button class="btn btn-secondary inspect-el" data-selector="${escapeHtml(result.selector)}">Inspect</button>
-                  <a class="btn btn-ghost" href="${violation.helpUrl}" target="_blank">WCAG Ref</a>
+                  <a class="btn btn-ghost" href="${escapeHtml(violation.helpUrl)}" target="_blank">WCAG Ref</a>
                 </div>
               </div>
             `,
@@ -400,7 +402,7 @@ console.log('Fix needed for:', '${violation.id}');`;
 }
 
 export function inspectElement(selector: string): void {
-  chrome.runtime.sendMessage({ type: "INSPECT_ELEMENT", selector });
+  chrome.runtime.sendMessage({ type: "INSPECT_ELEMENT", selector, tabId: scannedTabId });
   window.close();
 }
 
@@ -436,14 +438,6 @@ export function init(): void {
     setTimeout(() => {
       triggerScan();
     }, 0);
-
-    const observer = new MutationObserver(() => {
-      const hasComponents = document.querySelector("[data-tatami-component]");
-      if (hasComponents && window.currentResults.length === 0) {
-        triggerScan();
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
   });
 }
 

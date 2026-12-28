@@ -11,7 +11,7 @@
 1. بناء الإضافة: `pnpm build`
 2. افتح Chrome وانتقل إلى `chrome://extensions`
 3. قم بتمكين وضع المطور
-4. انقر على "Load unpacked" وحدد مجلد `dist/`
+4. انقر على "Load unpacked" وحدد مجلد `dist/extension/`
 
 ## الاختيار بين النافذة المنبثقة ولوحة DevTools
 
@@ -147,7 +147,7 @@ element.style.backgroundColor = "#fff"; // White background
 
 ```bash
 pnpm build
-# Load dist/ as unpacked extension in Chrome
+# Load dist/extension/ as unpacked extension in Chrome
 ```
 
 **الخطوة 2: افتح تطبيقك**
@@ -210,7 +210,7 @@ element.style.backgroundColor = "#fff";
 **الإضافة لا يتم تحميلها:**
 
 - تأكد من أنك قمت بتشغيل `pnpm build` مؤخراً
-- تحقق من أنك حددت مجلد `dist/`، وليس `dist/extension/`
+- تحقق من أنك حددت مجلد `dist/extension/`، وليس `dist/`
 - حاول إعادة تحميل الإضافة من chrome://extensions
 
 **الفحص لا يجد أي مكونات:**

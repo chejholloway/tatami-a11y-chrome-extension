@@ -1,8 +1,8 @@
 // config/vite.config.ts
-import { defineConfig } from "vite";
+import { build, defineConfig } from "vite";
 import { resolve } from "path";
 import { fileURLToPath } from "url";
-import { copyFileSync, existsSync, cpSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, cpSync, mkdirSync, readdirSync } from "node:fs";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -17,7 +17,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         background: resolve(ROOT, "extension/background.ts"),
-        content: resolve(ROOT, "extension/content.ts"),
         popup: resolve(ROOT, "extension/popup.html"),
         devtools: resolve(ROOT, "extension/devtools.html"),
         panel: resolve(ROOT, "extension/panel.html"),
@@ -39,7 +38,7 @@ export default defineConfig({
   plugins: [
     {
       name: "copy-extension-files",
-      closeBundle() {
+      async closeBundle() {
         const extensionDir = resolve(ROOT, "dist/extension");
 
         // Ensure extension directory exists
@@ -61,30 +60,30 @@ export default defineConfig({
           cpSync(srcPublic, destPublic, { recursive: true });
         }
 
-        // Copy built JS files to dist/extension/
-        const jsFiles = [
-          "background.js",
-          "content.js",
-          "devtools.js",
-          "panel.js",
-          "popup.js",
-          "scanner.js",
-          "audit-panel.js",
-          "snippet-generator.js",
-          "warning-interceptor.js",
-          "quick-links.js",
-          "axe.js",
-          "dist.js",
-          "modulepreload-polyfill.js",
-          "preload-helper.js",
-        ];
+        // Copy built JS files, including shared chunks, to dist/extension/
+        for (const file of readdirSync(resolve(ROOT, "dist"))) {
+          if (file.endsWith(".js"))
+            copyFileSync(resolve(ROOT, "dist", file), resolve(extensionDir, file));
+        }
 
-        for (const jsFile of jsFiles) {
-          const srcFile = resolve(ROOT, "dist", jsFile);
-          const destFile = resolve(extensionDir, jsFile);
-          if (existsSync(srcFile)) {
-            copyFileSync(srcFile, destFile);
-          }
+        // Scripts injected into pages run as classic scripts, which cannot
+        // `import`, so each one is bundled into a single file.
+        for (const name of ["content", "page-warnings"]) {
+          await build({
+            configFile: false,
+            root: ROOT,
+            publicDir: false,
+            logLevel: "warn",
+            build: {
+              outDir: extensionDir,
+              emptyOutDir: false,
+              minify: false,
+              rollupOptions: {
+                input: resolve(ROOT, `extension/${name}.ts`),
+                output: { format: "iife", entryFileNames: `${name}.js` },
+              },
+            },
+          });
         }
       },
     },

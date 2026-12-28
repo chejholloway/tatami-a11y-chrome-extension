@@ -24,21 +24,9 @@ Ein besonderer Dank an [Mark Mind](https://www.markmind.dev/) für das Möglichm
 
 Eine Chrome-Erweiterung, die [tatami-a11y](https://github.com/chejholloway/tatami-a11y)-Komponenten auf Barrierefreiheitsprobleme prüft. Sie scannt den aktiven Tab nach `tatami-a11y`-Komponenten, führt automatisierte Axe-Prüfungen durch und zeigt die Ergebnisse mit verwertbaren Korrektur-Snippets an – über ein DevTools-Panel oder ein Popup, je nachdem, was besser zu Ihrer Arbeitsweise passt.
 
-## ⚠️ Vor der Installation: Dies benötigt eine noch nicht veröffentlichte `tatami-a11y`-Version
+## Voraussetzungen
 
-Der Scanner findet Komponenten, indem er auf der Seite nach einem
-`data-tatami-component`-Attribut sucht. **Dieses Attribut existiert im
-aktuell veröffentlichten `tatami-a11y` (1.2.0) nicht.** Bis eine
-Core-Library-Version es hinzufügt, wird diese Erweiterung auf einer echten
-Seite, die das veröffentlichte Paket verwendet, keine Komponenten finden –
-alles andere (das Panel, das Popup, die Audit-Oberfläche, der
-Snippet-Generator) funktioniert, aber der eigentliche Erkennungsschritt
-hat noch nichts zu erkennen.
-
-Das ist das eine echte Hindernis zwischen „gebaut und getestet" und
-„nützlich auf einer echten Website". Es wird als separate, ausdrücklich
-geprüfte Änderung an der Core-Library bearbeitet – siehe
-`DATA_ATTR_PROPOSAL.md`, sobald es existiert, oder das Tracking-Issue des Projekts.
+Die geprüfte Seite benötigt `tatami-a11y` 1.2.2 oder neuer. Der Scanner findet Komponenten über ihr Attribut `data-tatami-component`, das ältere Versionen nicht setzen.
 
 ## Was sie tut
 
@@ -46,7 +34,7 @@ Wenn Sie das DevTools-Panel öffnen oder auf einer Seite, die
 `tatami-a11y`-Komponenten verwendet, auf das Erweiterungs-Symbol klicken,
 führt die Erweiterung folgende Aktionen aus:
 
-- Entdeckt `tatami-a11y`-Komponenten über `data-tatami-component` (in Erwartung der obigen Core-Version)
+- Entdeckt `tatami-a11y`-Komponenten über `data-tatami-component`
 - Führt Axe-Prüfungen gegen jede Komponente mit WCAG 2.1 AA/AAA- und Best-Practice-Regeln durch
 - Zeigt Verstöße mit Auswirkungsstufen und WCAG-Leitfaden an
 - Generiert kopierbare Korrektur-Snippets für häufige Verstöße
@@ -67,13 +55,13 @@ Den vollständigen Leitfaden finden Sie in [USAGE.md](../../../USAGE.md).
 - Konsolenwarnungs-Interzeptor (gepuffert auf 100 Einträge)
 - Schnelllinks-Dashboard
 - Die eigene Oberfläche der Erweiterung wurde gegen WCAG 2.2 AA auditiert – siehe `WCAG-2.2-AA-AUDIT-REPORT.md`
-- 145 Unit-/Integrationstests, 14 E2E-Tests, alle bestanden; CI grün auf `main`
+- 150 Unit-/Integrationstests, 8 E2E-Tests, alle bestanden; CI grün auf `main`
 
 **Berechtigungsmodell:** nur `activeTab` + `scripting`. On-Demand-Injektion über den Popup- oder Panel-Auslöser – keine immer-aktiven Content-Scripts, keine Host-Berechtigungen.
 
 **Bekannte Einschränkungen, offen gesagt:**
 
-- Erfordert ein unveröffentlichtes `tatami-a11y`-Core-Update (`data-tatami-component`), um Komponenten tatsächlich zu erkennen – siehe Warnung oben
+- Konsolenwarnungen werden erst ab dem ersten Scan erfasst; frühere erscheinen nicht
 - Speziell gegen Chrome getestet; andere Chromium-Browser (Edge, Brave) wurden nicht ausprobiert
 - Die Warnungspuffer-Limits (50 im Popup, 100 im Interzeptor) sind fest codiert, nicht konfigurierbar
 - In CI wird kein Coverage-Schwellenwert erzwungen
@@ -103,7 +91,7 @@ Ausgabe nach `dist/`.
 1. `pnpm build`
 2. Chrome → `chrome://extensions`
 3. Entwicklermodus aktivieren
-4. Load unpacked → `dist/` auswählen
+4. Load unpacked → `dist/extension/` auswählen
 
 ## Tests
 

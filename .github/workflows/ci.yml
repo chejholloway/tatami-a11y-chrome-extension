@@ -154,8 +154,8 @@ jobs:
             console.error('Missing tatami-a11y dependency');
             process.exit(1);
           }
-          if (!dep.startsWith('^1.2') && !dep.startsWith('1.2')) {
-            console.error('tatami-a11y should be ^1.2.x, got:', dep);
+          if (!['^2.', '2.'].some((major) => dep.startsWith(major))) {
+            console.error('tatami-a11y should be ^2.x, got:', dep);
             process.exit(1);
           }
           if (pkg.devDependencies['tatami-a11y']) {
